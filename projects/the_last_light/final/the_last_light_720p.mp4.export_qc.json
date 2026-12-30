@@ -1,0 +1,41 @@
+{
+  "status": "pass",
+  "mediaPath": "/home/kali/Desktop/DIscover Room/AnimeCinematicStudio/projects/the_last_light/final/the_last_light_720p.mp4",
+  "blockingErrors": [],
+  "warnings": [],
+  "videoStream": {
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "colorSpace": "bt709",
+    "colorPrimaries": "bt709",
+    "colorTransfer": "bt709",
+    "fps": 24,
+    "frames": 360,
+    "durationSec": 15
+  },
+  "audioStream": {
+    "codec": "aac",
+    "sampleRate": 48000,
+    "channels": 2,
+    "durationSec": 15
+  },
+  "container": {
+    "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 15,
+    "sizeBytes": 4429539
+  },
+  "avSyncDeltaSec": 0,
+  "blackIntervals": [
+    {
+      "startSec": 0,
+      "endSec": 0.0416667,
+      "durationSec": 0.0416667
+    }
+  ],
+  "audioStats": {
+    "maxVolumeDb": -9.2,
+    "meanVolumeDb": -23.8
+  },
+  "decodeErrorCount": 0
+}

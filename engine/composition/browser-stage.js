@@ -1,0 +1,280 @@
+import { SceneComposition } from './scene-composer.js';
+import { computeImageDrawRect, validateAtlasRect } from '../render2d/compositor-2d.js';
+import { AssetError } from '../core/errors.js';
+
+function maskToCssClip(mask) {
+  if (!mask) return 'none';
+  if (mask.type === 'clip_rect') {
+    const x = mask.x ?? 0;
+    const y = mask.y ?? 0;
+    return `inset(${y}px 0px 0px ${x}px)`;
+  }
+  if (mask.type === 'clip_circle') {
+    return `circle(${mask.r ?? 200}px at ${mask.cx ?? '50%'} ${mask.cy ?? '50%'})`;
+  }
+  if (mask.type === 'radial_vignette') {
+    return `circle(${mask.outerR ?? '65%'} at ${mask.cx ?? '50%'} ${mask.cy ?? '50%'})`;
+  }
+  return 'none';
+}
+
+/**
+ * Browser / Headless Chromium Hybrid Stage Driver.
+ * Hydrates real <img> artwork elements cleanly inside transformed 2.5D planes (no empty 0x0 divs!),
+ * awaits deterministic image.decode() readiness, and composites Three.js WebGL / Canvas2D VFX on top.
+ */
+export function mountHybridStage(rootEl, sceneConfig, options = {}) {
+  const width = options.width ?? sceneConfig.width ?? 1920;
+  const height = options.height ?? sceneConfig.height ?? 1080;
+
+  rootEl.style.position = 'relative';
+  rootEl.style.width = `${width}px`;
+  rootEl.style.height = `${height}px`;
+  rootEl.style.overflow = 'hidden';
+  rootEl.style.background = options.background || '#060a14';
+
+  const layersHost = rootEl.ownerDocument.createElement('div');
+  layersHost.className = 'acs-25d-layers';
+  layersHost.style.position = 'absolute';
+  layersHost.style.inset = '0';
+  layersHost.style.overflow = 'hidden';
+  layersHost.style.pointerEvents = 'none';
+
+  const fxCanvas = rootEl.ownerDocument.createElement('canvas');
+  fxCanvas.className = 'acs-webgl-fx';
+  fxCanvas.width = width;
+  fxCanvas.height = height;
+  fxCanvas.style.position = 'absolute';
+  fxCanvas.style.inset = '0';
+  fxCanvas.style.width = '100%';
+  fxCanvas.style.height = '100%';
+  fxCanvas.style.pointerEvents = 'none';
+  fxCanvas.style.zIndex = '1000';
+
+  rootEl.innerHTML = '';
+  rootEl.appendChild(layersHost);
+  rootEl.appendChild(fxCanvas);
+
+  const composition = new SceneComposition(sceneConfig, {
+    ...options,
+    width,
+    height,
+    canvas: fxCanvas
+  });
+
+  const domCache = new Map();
+
+  function hydratePlaneMedia(el, plane) {
+    const assetKey = plane.assetId || plane.filePath || plane.src;
+    if (!assetKey) {
+      if (plane.mask?.fillColor) {
+        el.style.background = plane.mask.fillColor;
+      }
+      return;
+    }
+
+    const readyRec = composition.assetLoader.getStatus(assetKey);
+    if (!readyRec || readyRec.status !== 'ready' || !readyRec.element) {
+      throw new AssetError('MISSING_RUNTIME_ASSET', `Plane "${plane.id}" cannot render before asset "${assetKey}" is decoded`, {
+        planeId: plane.id,
+        assetKey,
+        status: readyRec?.status || 'unregistered'
+      });
+    }
+
+    let imgEl = el.querySelector('img');
+    if (!imgEl || imgEl.dataset.assetKey !== assetKey) {
+      el.innerHTML = '';
+      imgEl = rootEl.ownerDocument.createElement('img');
+      imgEl.dataset.assetKey = assetKey;
+      imgEl.src = readyRec.element.src || readyRec.src;
+      imgEl.alt = plane.id;
+      imgEl.style.display = 'block';
+      imgEl.style.pointerEvents = 'none';
+      el.appendChild(imgEl);
+    }
+
+    const boxW = plane.boxWidth ?? composition.width;
+    const boxH = plane.boxHeight ?? composition.height;
+
+    el.style.width = `${boxW}px`;
+    el.style.height = `${boxH}px`;
+    el.style.marginLeft = `${-boxW * plane.anchorX}px`;
+    el.style.marginTop = `${-boxH * plane.anchorY}px`;
+    el.style.overflow = plane.fit === 'cover' ? 'hidden' : 'visible';
+
+    if (plane.atlasRect) {
+      const crop = validateAtlasRect(plane.atlasRect, readyRec.width, readyRec.height);
+      const rect = computeImageDrawRect(crop.width, crop.height, boxW, boxH, plane.fit, plane.anchorX, plane.anchorY);
+      let viewport = el.querySelector('.acs-atlas-viewport');
+      if (!viewport) {
+        el.innerHTML = '';
+        viewport = rootEl.ownerDocument.createElement('div');
+        viewport.className = 'acs-atlas-viewport';
+        viewport.style.position = 'absolute';
+        viewport.style.overflow = 'hidden';
+        viewport.style.pointerEvents = 'none';
+        viewport.appendChild(imgEl);
+        el.appendChild(viewport);
+      }
+      viewport.style.left = `${boxW * plane.anchorX + rect.offsetX}px`;
+      viewport.style.top = `${boxH * plane.anchorY + rect.offsetY}px`;
+      viewport.style.width = `${rect.drawW}px`;
+      viewport.style.height = `${rect.drawH}px`;
+
+      imgEl.style.width = `${readyRec.width * rect.scale}px`;
+      imgEl.style.height = `${readyRec.height * rect.scale}px`;
+      imgEl.style.position = 'absolute';
+      imgEl.style.left = `${-crop.x * rect.scale}px`;
+      imgEl.style.top = `${-crop.y * rect.scale}px`;
+      imgEl.style.imageRendering = plane.renderQuality === 'crisp' ? 'crisp-edges' : 'auto';
+    } else {
+      const existingViewport = el.querySelector('.acs-atlas-viewport');
+      if (existingViewport) {
+        el.innerHTML = '';
+        el.appendChild(imgEl);
+      }
+      const rect = computeImageDrawRect(readyRec.width, readyRec.height, boxW, boxH, plane.fit, plane.anchorX, plane.anchorY);
+      imgEl.style.width = `${rect.drawW}px`;
+      imgEl.style.height = `${rect.drawH}px`;
+      imgEl.style.position = 'absolute';
+      imgEl.style.left = `${boxW * plane.anchorX + rect.offsetX}px`;
+      imgEl.style.top = `${boxH * plane.anchorY + rect.offsetY}px`;
+      imgEl.style.imageRendering = plane.renderQuality === 'crisp' ? 'crisp-edges' : 'auto';
+    }
+  }
+
+  function syncDomPlanes(frameState, { requireVisualMedia = true } = {}) {
+    if (!frameState) return;
+    // Apply consistent color grading across both DOM artwork and WebGL overlay
+    rootEl.style.filter = frameState.effects.cssFilter;
+    const lighting = frameState.lighting || {};
+    const rimColor = lighting.rimColor || null;
+    const rimBlur = lighting.rimBlurPx ?? 4;
+    const seen = new Set();
+
+    for (const plane of frameState.planes) {
+      seen.add(plane.id);
+      let el = domCache.get(plane.id);
+      if (!el) {
+        el = rootEl.ownerDocument.createElement('div');
+        el.dataset.layerId = plane.id;
+        el.dataset.layerType = plane.type;
+        el.style.position = 'absolute';
+        el.style.left = `${plane.anchorX * 100}%`;
+        el.style.top = `${plane.anchorY * 100}%`;
+        el.style.transformOrigin = 'center center';
+        layersHost.appendChild(el);
+        domCache.set(plane.id, el);
+      } else {
+        el.style.left = `${plane.anchorX * 100}%`;
+        el.style.top = `${plane.anchorY * 100}%`;
+      }
+
+      el.style.transformOrigin = `${plane.anchorX * 100}% ${plane.anchorY * 100}%`;
+      el.dataset.expression = plane.expression || 'default';
+      el.dataset.pose = plane.pose || 'idle';
+      el.dataset.spriteFrame = String(plane.spriteFrame ?? 0);
+      if (plane.atlasRect) {
+        el.dataset.atlasRect = JSON.stringify({
+          x: plane.atlasRect.x,
+          y: plane.atlasRect.y,
+          width: plane.atlasRect.width,
+          height: plane.atlasRect.height
+        });
+      } else {
+        delete el.dataset.atlasRect;
+      }
+
+      if (requireVisualMedia) {
+        hydratePlaneMedia(el, plane);
+      }
+
+      el.style.display = plane.projected.culled ? 'none' : 'block';
+      el.style.opacity = String(plane.opacity);
+      el.style.mixBlendMode = plane.cssBlend;
+      el.style.clipPath = maskToCssClip(plane.mask);
+      el.style.transform = plane.projected.cssTransform;
+
+      const filters = [];
+      if (plane.projected.blurPx > 0) filters.push(`blur(${plane.projected.blurPx}px)`);
+      if (plane.projected.aerialHaze > 0) {
+        const cDrop = (1 - plane.projected.aerialHaze * 0.25).toFixed(3);
+        const bLift = (1 + plane.projected.aerialHaze * 0.14).toFixed(3);
+        filters.push(`contrast(${cDrop}) brightness(${bLift})`);
+      }
+      if (rimColor && plane.type === 'character_art') {
+        filters.push(`drop-shadow(0px 0px ${rimBlur}px ${rimColor})`);
+      }
+      el.style.filter = filters.length > 0 ? filters.join(' ') : 'none';
+      el.style.zIndex = String(plane.zIndex);
+    }
+
+    for (const [id, el] of domCache.entries()) {
+      if (!seen.has(id)) {
+        el.remove();
+        domCache.delete(id);
+      }
+    }
+  }
+
+  return {
+    composition,
+    canvas: fxCanvas,
+    layersHost,
+    async waitUntilReady() {
+      if (rootEl.ownerDocument?.fonts?.ready) {
+        await rootEl.ownerDocument.fonts.ready;
+      }
+      return await composition.waitUntilReady();
+    },
+    getStageAudit() {
+      const imgs = [...layersHost.querySelectorAll('img')].map(img => {
+        const layerEl = img.closest('[data-layer-id]');
+        const viewportEl = img.closest('.acs-atlas-viewport');
+        const rect = (viewportEl || img).getBoundingClientRect();
+        return {
+          assetKey: img.dataset.assetKey || null,
+          layerId: layerEl?.dataset.layerId || null,
+          expression: layerEl?.dataset.expression || 'default',
+          pose: layerEl?.dataset.pose || 'idle',
+          spriteFrame: layerEl?.dataset.spriteFrame ?? '0',
+          atlasRect: layerEl?.dataset.atlasRect ? JSON.parse(layerEl.dataset.atlasRect) : null,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        };
+      });
+      return {
+        fontStatus: rootEl.ownerDocument?.fonts?.status || 'loaded',
+        assetReadiness: composition.assetLoader.getReport(),
+        assetCacheStats: composition.assetLoader.getCacheStats(),
+        visibleLayers: imgs,
+        zeroBoundsLayers: imgs.filter(i => i.bounds.width <= 0 || i.bounds.height <= 0).map(i => i.layerId),
+        webglStats: composition.webgl.getResourceStats(),
+        pipelineInfo: composition.webgl.getPipelineInfo()
+      };
+    },
+    seek(t, seekOpts = {}) {
+      const strict = seekOpts.strictAssetReadiness ?? true;
+      const { state, webgl } = composition.renderAtTime(t, { strictAssetReadiness: strict });
+      syncDomPlanes(state, { requireVisualMedia: strict });
+      return { state, webgl };
+    },
+    seekFrame(frameIndex, seekOpts = {}) {
+      return this.seek(frameIndex / composition.fps, seekOpts);
+    },
+    resize(newW, newH) {
+      rootEl.style.width = `${newW}px`;
+      rootEl.style.height = `${newH}px`;
+      fxCanvas.width = newW;
+      fxCanvas.height = newH;
+      composition.resize(newW, newH);
+    },
+    dispose() {
+      composition.dispose();
+      domCache.clear();
+      rootEl.innerHTML = '';
+    }
+  };
+}

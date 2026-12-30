@@ -1,0 +1,244 @@
+{
+  "isolated": true,
+  "scene_id": "SC004",
+  "title": "Shot D — Final Composition Hold",
+  "duration_sec": 2.5,
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "shots": [
+    {
+      "shot_id": "SH001",
+      "scene_id": "SC004",
+      "start_sec": 0,
+      "duration_sec": 2.5,
+      "shot_type": "wide",
+      "camera_angle": "eye_level",
+      "camera_movement": "slow_zoom_out",
+      "composition": {
+        "framing": "final_tableau_sky_horizon"
+      },
+      "camera": {
+        "initial": {
+          "focalLength": 42,
+          "fovDeg": 44,
+          "focusDistance": 42,
+          "aperture": 3.5,
+          "panX": 10,
+          "panY": -8,
+          "dollyZ": 2,
+          "zoom": 1.06
+        },
+        "keyframes": [
+          {
+            "t": 0,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": 10,
+              "panY": -8,
+              "dollyZ": 2,
+              "zoom": 1.06
+            }
+          },
+          {
+            "t": 2.5,
+            "easing": "ease_out",
+            "value": {
+              "panX": 0,
+              "panY": -14,
+              "dollyZ": 0,
+              "zoom": 1
+            }
+          }
+        ]
+      },
+      "character_positioning": [
+        {
+          "layerId": "renji_stand_scarf",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_SCARF",
+          "file_path": "assets/characters/protagonist_stand_scarf.png",
+          "zIndex": 44,
+          "depthZ": 0.1,
+          "x": 110,
+          "y": 120,
+          "boxWidth": 460,
+          "boxHeight": 615,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 120,
+                "rotationDeg": 0.5,
+                "scaleX": 1.02
+              }
+            },
+            {
+              "t": 1.25,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 117,
+                "rotationDeg": -0.3,
+                "scaleX": 0.99
+              }
+            },
+            {
+              "t": 2.5,
+              "easing": "ease_out",
+              "value": {
+                "y": 119,
+                "rotationDeg": 0.3,
+                "scaleX": 1.01
+              }
+            }
+          ]
+        },
+        {
+          "layerId": "renji_stand_body",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_BODY",
+          "file_path": "assets/characters/protagonist_stand_body.png",
+          "zIndex": 45,
+          "depthZ": 0,
+          "x": 110,
+          "y": 120,
+          "boxWidth": 460,
+          "boxHeight": 615,
+          "fit": "contain"
+        }
+      ],
+      "lighting": {
+        "key": "last_light_golden",
+        "rimColor": "rgba(255, 198, 132, 0.24)",
+        "rimBlurPx": 2
+      },
+      "atmosphere": {
+        "atmospheric_fog": {
+          "enabled": true,
+          "density": 0.22
+        },
+        "light_rays": {
+          "enabled": true,
+          "intensity": 0.34
+        },
+        "rain": {
+          "enabled": true,
+          "count": 45
+        },
+        "floating_dust": {
+          "enabled": true,
+          "count": 40
+        },
+        "bloom_prep": {
+          "enabled": true,
+          "threshold": 0.7,
+          "strength": 0.42
+        },
+        "color_grading": {
+          "enabled": true,
+          "preset": "warm_dusk"
+        }
+      },
+      "animation": {
+        "hold": true
+      },
+      "transition": {
+        "type": "fade_to_black",
+        "duration_sec": 0.67
+      },
+      "audio": {
+        "tracks": [
+          "AST_AUD_RAIN",
+          "AST_AUD_MUSIC"
+        ]
+      },
+      "emotional_purpose": "Quiet closing frame balancing Renji against the glowing twilight horizon before fading to black",
+      "asset_refs": [
+        "AST_BG_SKYLINE",
+        "AST_ENV_ROOFTOP",
+        "AST_FG_RAILING",
+        "AST_CHAR_STAND_BODY",
+        "AST_CHAR_STAND_SCARF",
+        "AST_FX_RAIN_MID",
+        "AST_AUD_RAIN",
+        "AST_AUD_MUSIC"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg_skyline",
+      "type": "background_plate",
+      "assetId": "AST_BG_SKYLINE",
+      "filePath": "assets/environments/skyline_bluehour.png",
+      "zIndex": 5,
+      "depthZ": -28,
+      "y": -40,
+      "boxWidth": 2560,
+      "boxHeight": 1440,
+      "fit": "cover"
+    },
+    {
+      "id": "mid_rooftop",
+      "type": "midground_element",
+      "assetId": "AST_ENV_ROOFTOP",
+      "filePath": "assets/environments/rooftop_terrace.png",
+      "zIndex": 32,
+      "depthZ": -8,
+      "y": 15,
+      "boxWidth": 1860,
+      "boxHeight": 1046,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_mid",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_MID",
+      "filePath": "assets/effects/rain_mid_depth.png",
+      "zIndex": 62,
+      "depthZ": 4,
+      "opacity": 0.28,
+      "boxWidth": 1600,
+      "boxHeight": 1800,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -180,
+            "x": 25
+          }
+        },
+        {
+          "t": 2.5,
+          "easing": "linear",
+          "value": {
+            "y": 140,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "fg_rail",
+      "type": "foreground_element",
+      "assetId": "AST_FG_RAILING",
+      "filePath": "assets/foregrounds/fg_railing.png",
+      "zIndex": 82,
+      "depthZ": 9,
+      "y": -15,
+      "boxWidth": 1180,
+      "boxHeight": 664,
+      "fit": "cover"
+    }
+  ],
+  "camera": {},
+  "lighting": {},
+  "effects": {
+    "seed": 404
+  },
+  "audio": {}
+}

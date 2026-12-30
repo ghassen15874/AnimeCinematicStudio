@@ -1,0 +1,185 @@
+{
+  "scene_id": "SC003",
+  "bindings": [
+    {
+      "asset_id": "AST_BG_SKYLINE",
+      "file_path": "assets/environments/skyline_bluehour.png",
+      "sha256": "05533ea23601ea04ec34905d4f3344b7008e043634c1704eca23bdce36df36f0",
+      "category": "environments",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "opaque",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_CHAR_CLOSE_BODY",
+      "file_path": "assets/characters/protagonist_closeup_body.png",
+      "sha256": "2a93031110c708fd3b7770f8a19f4000a3001cd047cb9032e4a8b4175d8b8c1c",
+      "category": "characters",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_CHAR_CLOSE_SCARF",
+      "file_path": "assets/characters/protagonist_closeup_scarf.png",
+      "sha256": "b74a4c784590df7529247cf0207d16b22deee5d19e773f1793539d491236a74f",
+      "category": "characters",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_FX_RAIN_FAR",
+      "file_path": "assets/effects/rain_far_depth.png",
+      "sha256": "257356b821f1b2df4cc190326382412e825d6b87f0d0939d35090df6c90ae45c",
+      "category": "effects",
+      "resolution": {
+        "width": 1920,
+        "height": 2160
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_FX_RAIN_MID",
+      "file_path": "assets/effects/rain_mid_depth.png",
+      "sha256": "e55361c92f95991540a28c678d469b79ab989b84b2fdbe1e4385b079d3fbcbb6",
+      "category": "effects",
+      "resolution": {
+        "width": 1920,
+        "height": 2160
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_RAIN",
+      "file_path": "assets/audio/rain_ambience_48k.wav",
+      "sha256": "56012c997bb508029a5d623c30e1192fcb2055b9e817769fd2c68cc8f8710670",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_WIND",
+      "file_path": "assets/audio/wind_ambience_48k.wav",
+      "sha256": "74d14e79694cdb1f6dee0005df3fa4b39b5435b81af906e2aa1798cb71607829",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_MUSIC",
+      "file_path": "assets/audio/music_score_48k.wav",
+      "sha256": "6c1379a28b46a58656b487f9ea8b6ff7f7021438665bb8903ee817172ea09f1b",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_SFX",
+      "file_path": "assets/audio/transition_swells_48k.wav",
+      "sha256": "e7610f670eb269da90705b265f7e7439bab406955b8c8241d13a30ed13586e98",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    }
+  ]
+}

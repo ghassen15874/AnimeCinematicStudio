@@ -1,0 +1,18 @@
+{
+  "schema": "production_export_manifest/v1",
+  "projectId": "the_last_light",
+  "edlId": "EDL_THE_LAST_LIGHT",
+  "outputPath": "/home/kali/Desktop/DIscover Room/AnimeCinematicStudio/projects/the_last_light/final/the_last_light_720p.mp4",
+  "sha256": "5cc24c641a2d47fd966d19b4bc1bf72095558db5a472be2430697d91264bae93",
+  "codec": "h264",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "totalFrames": 360,
+  "durationSec": 15,
+  "shotDir": "/home/kali/Desktop/DIscover Room/AnimeCinematicStudio/projects/the_last_light/renders/the_last_light/EDL_THE_LAST_LIGHT/SHOT_EDIT",
+  "wavPath": "/home/kali/Desktop/DIscover Room/AnimeCinematicStudio/projects/the_last_light/renders/the_last_light/EDL_THE_LAST_LIGHT/SHOT_EDIT/master_audio.wav",
+  "sourceRenderManifestPath": "/home/kali/Desktop/DIscover Room/AnimeCinematicStudio/projects/the_last_light/renders/the_last_light/EDL_THE_LAST_LIGHT/SHOT_EDIT/render_manifest.json",
+  "qcStatus": "pass",
+  "exportedAt": "2026-12-30T19:34:35.629Z"
+}

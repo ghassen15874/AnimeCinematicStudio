@@ -1,0 +1,18 @@
+{
+  "projectId": "the_last_light",
+  "title": "THE LAST LIGHT — Blue-Hour Rooftop Sequence",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "aspectRatio": "16:9",
+  "codec": "h264",
+  "colorSpace": "bt709",
+  "activeSceneOrder": [
+    "SC001",
+    "SC002",
+    "SC003",
+    "SC004"
+  ],
+  "createdAt": "2026-12-30T19:17:03.773Z",
+  "updatedAt": "2026-12-30T19:17:04.038Z"
+}

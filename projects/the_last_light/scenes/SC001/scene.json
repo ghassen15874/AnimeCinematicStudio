@@ -1,0 +1,307 @@
+{
+  "isolated": true,
+  "scene_id": "SC001",
+  "title": "Shot A — Establishing Blue-Hour Rooftop",
+  "duration_sec": 4,
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "shots": [
+    {
+      "shot_id": "SH001",
+      "scene_id": "SC001",
+      "start_sec": 0,
+      "duration_sec": 4,
+      "shot_type": "wide",
+      "camera_angle": "eye_level",
+      "camera_movement": "slow_zoom_in",
+      "composition": {
+        "framing": "wide_establishing_rule_of_thirds"
+      },
+      "camera": {
+        "initial": {
+          "focalLength": 35,
+          "fovDeg": 48,
+          "focusDistance": 46,
+          "aperture": 4.5,
+          "panX": -35,
+          "panY": -10,
+          "dollyZ": 0,
+          "zoom": 1
+        },
+        "keyframes": [
+          {
+            "t": 0,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": -35,
+              "panY": -12,
+              "dollyZ": 0,
+              "zoom": 1
+            }
+          },
+          {
+            "t": 4,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": 12,
+              "panY": -2,
+              "dollyZ": 2.5,
+              "zoom": 1.04
+            }
+          }
+        ]
+      },
+      "character_positioning": [
+        {
+          "layerId": "renji_stand_scarf",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_SCARF",
+          "file_path": "assets/characters/protagonist_stand_scarf.png",
+          "zIndex": 44,
+          "depthZ": 0.1,
+          "x": 95,
+          "y": 120,
+          "boxWidth": 460,
+          "boxHeight": 615,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 120,
+                "rotationDeg": -0.4,
+                "scaleX": 0.99
+              }
+            },
+            {
+              "t": 1.3,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 117,
+                "rotationDeg": 0.6,
+                "scaleX": 1.03
+              }
+            },
+            {
+              "t": 2.7,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 119,
+                "rotationDeg": -0.3,
+                "scaleX": 0.985
+              }
+            },
+            {
+              "t": 4,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 118,
+                "rotationDeg": 0.5,
+                "scaleX": 1.02
+              }
+            }
+          ]
+        },
+        {
+          "layerId": "renji_stand_body",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_BODY",
+          "file_path": "assets/characters/protagonist_stand_body.png",
+          "zIndex": 45,
+          "depthZ": 0,
+          "x": 95,
+          "y": 120,
+          "boxWidth": 460,
+          "boxHeight": 615,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 120,
+                "rotationDeg": -0.2
+              }
+            },
+            {
+              "t": 2,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 117,
+                "rotationDeg": 0.3
+              }
+            },
+            {
+              "t": 4,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 119,
+                "rotationDeg": -0.1
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": {
+        "key": "horizon_twilight",
+        "rimColor": "rgba(180, 210, 250, 0.22)",
+        "rimBlurPx": 2
+      },
+      "atmosphere": {
+        "atmospheric_fog": {
+          "enabled": true,
+          "density": 0.22
+        },
+        "light_rays": {
+          "enabled": true,
+          "intensity": 0.24
+        },
+        "rain": {
+          "enabled": true,
+          "count": 75
+        },
+        "floating_dust": {
+          "enabled": true,
+          "count": 30
+        },
+        "color_grading": {
+          "enabled": true,
+          "preset": "cinematic_moonlight"
+        }
+      },
+      "animation": {
+        "wind": true
+      },
+      "transition": {
+        "type": "hard_cut",
+        "duration_sec": 0
+      },
+      "audio": {
+        "tracks": [
+          "AST_AUD_RAIN",
+          "AST_AUD_WIND",
+          "AST_AUD_MUSIC"
+        ]
+      },
+      "emotional_purpose": "Establish vast rain-drenched Tokyo skyline at blue hour and lone protagonist",
+      "asset_refs": [
+        "AST_BG_SKYLINE",
+        "AST_ENV_ROOFTOP",
+        "AST_FG_RAILING",
+        "AST_CHAR_STAND_BODY",
+        "AST_CHAR_STAND_SCARF",
+        "AST_FX_RAIN_FAR",
+        "AST_FX_RAIN_MID",
+        "AST_AUD_RAIN",
+        "AST_AUD_WIND",
+        "AST_AUD_MUSIC"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg_skyline",
+      "type": "background_plate",
+      "assetId": "AST_BG_SKYLINE",
+      "filePath": "assets/environments/skyline_bluehour.png",
+      "zIndex": 5,
+      "depthZ": -28,
+      "y": -45,
+      "boxWidth": 2560,
+      "boxHeight": 1440,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_far",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_FAR",
+      "filePath": "assets/effects/rain_far_depth.png",
+      "zIndex": 18,
+      "depthZ": -18,
+      "opacity": 0.42,
+      "boxWidth": 2400,
+      "boxHeight": 2700,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -320,
+            "x": 25
+          }
+        },
+        {
+          "t": 4,
+          "easing": "linear",
+          "value": {
+            "y": 260,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "mid_rooftop",
+      "type": "midground_element",
+      "assetId": "AST_ENV_ROOFTOP",
+      "filePath": "assets/environments/rooftop_terrace.png",
+      "zIndex": 32,
+      "depthZ": -8,
+      "y": 15,
+      "boxWidth": 1860,
+      "boxHeight": 1046,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_mid",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_MID",
+      "filePath": "assets/effects/rain_mid_depth.png",
+      "zIndex": 62,
+      "depthZ": 4,
+      "opacity": 0.48,
+      "boxWidth": 1600,
+      "boxHeight": 1800,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -280,
+            "x": 25
+          }
+        },
+        {
+          "t": 4,
+          "easing": "linear",
+          "value": {
+            "y": 320,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "fg_rail",
+      "type": "foreground_element",
+      "assetId": "AST_FG_RAILING",
+      "filePath": "assets/foregrounds/fg_railing.png",
+      "zIndex": 82,
+      "depthZ": 9,
+      "y": -15,
+      "boxWidth": 1180,
+      "boxHeight": 664,
+      "fit": "cover"
+    }
+  ],
+  "camera": {},
+  "lighting": {},
+  "effects": {
+    "seed": 101
+  },
+  "audio": {}
+}

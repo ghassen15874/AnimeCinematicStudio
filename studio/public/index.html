@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AnimeCinematicStudio — Production Workspace</title>
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top Header / Production Transport & Capabilities Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">AnimeCinematicStudio</span>
+        <span id="active-project-badge" class="pill pill-accent">No Project</span>
+      </div>
+
+      <div class="topbar-status">
+        <span id="ffmpeg-badge" class="pill">FFmpeg: Checking...</span>
+        <span id="disk-badge" class="pill">Disk: --</span>
+        <span id="vram-badge" class="pill pill-safe">1-WebGL Context Guard Active</span>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="inline-field">
+          <span>Codec</span>
+          <select id="export-codec">
+            <option value="h264">H.264 (MP4)</option>
+            <option value="h265">H.265 / HEVC (MP4)</option>
+          </select>
+        </label>
+        <label class="inline-field">
+          <span>Export Res</span>
+          <select id="export-resolution">
+            <option value="640x360">640×360 (Draft Safe)</option>
+            <option value="1280x720">1280×720 (HD Controlled)</option>
+          </select>
+        </label>
+        <button id="btn-export-start" class="btn btn-primary" data-testid="btn-export-start">Export Production MP4</button>
+        <button id="btn-export-cancel" class="btn btn-danger" disabled>Cancel</button>
+      </div>
+    </header>
+
+    <!-- Upper 3-Column Studio Workstation -->
+    <main class="workstation-grid">
+      <!-- Left Dock: Project / Scene-Shot / Asset Library -->
+      <aside class="panel panel-left">
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-left-tab="scenes" data-testid="tab-scenes">Scenes &amp; Shots</button>
+          <button class="tab-btn" data-left-tab="assets" data-testid="tab-assets">Assets</button>
+          <button class="tab-btn" data-left-tab="project" data-testid="tab-project">Project</button>
+        </div>
+
+        <div id="left-panel-scenes" class="tab-body active">
+          <div class="section-head">
+            <span>Registered Scenes</span>
+            <button id="btn-refresh-state" class="btn btn-xs">Refresh</button>
+          </div>
+          <div id="scene-browser-list" class="scroll-list"></div>
+        </div>
+
+        <div id="left-panel-assets" class="tab-body">
+          <div class="section-head">
+            <span>Asset Library</span>
+            <button id="btn-audit-assets" class="btn btn-xs" data-testid="btn-audit-assets">Audit Disk</button>
+          </div>
+          <div id="asset-audit-summary" class="mini-status"></div>
+          <div id="asset-library-list" class="scroll-list"></div>
+        </div>
+
+        <div id="left-panel-project" class="tab-body">
+          <div class="section-head"><span>Project Switcher &amp; Metadata</span></div>
+          <div id="project-browser-list" class="mini-list"></div>
+          <form id="project-meta-form" class="inspector-form">
+            <label>Title <input id="meta-title" type="text" required /></label>
+            <label>FPS
+              <select id="meta-fps">
+                <option value="24">24 FPS</option>
+                <option value="30">30 FPS</option>
+              </select>
+            </label>
+            <label>Default Codec
+              <select id="meta-codec">
+                <option value="h264">H.264</option>
+                <option value="h265">H.265</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-save-project-meta">Save Metadata</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Center: Cinematic Monitor + Synchronized Frame / Audio Transport -->
+      <section class="panel panel-center">
+        <div class="section-head">
+          <span id="preview-header-label">Cinematic Preview</span>
+          <div class="monitor-controls">
+            <label class="inline-field">
+              <span>Preview Quality</span>
+              <select id="preview-quality" data-testid="preview-quality">
+                <option value="low">Low (320×180)</option>
+                <option value="medium" selected>Medium (640×360)</option>
+                <option value="high">High (960×540)</option>
+              </select>
+            </label>
+            <label class="inline-checkbox">
+              <input id="preview-audio-toggle" type="checkbox" checked />
+              <span>Sync Audio</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="monitor-viewport">
+          <img id="preview-img" alt="Cinematic Frame Preview" data-testid="preview-img" />
+          <div id="preview-overlay-badge" class="monitor-overlay">Frame 0</div>
+        </div>
+
+        <div class="transport-bar">
+          <div class="transport-buttons">
+            <button id="btn-step-start" class="btn btn-xs" title="First Frame">|&lt;</button>
+            <button id="btn-step-prev" class="btn btn-xs" data-testid="btn-step-prev" title="Previous Frame">-1f</button>
+            <button id="btn-play-toggle" class="btn btn-sm btn-accent" data-testid="btn-play-toggle">Play</button>
+            <button id="btn-step-next" class="btn btn-xs" data-testid="btn-step-next" title="Next Frame">+1f</button>
+            <button id="btn-step-end" class="btn btn-xs" title="Last Frame">&gt;|</button>
+          </div>
+          <div class="timecode-readout">
+            <span id="readout-timecode" class="mono">F00000 | 00:00:00:00</span>
+            <span id="readout-audio-sample" class="mono muted">Sample 0..2000 @ 48kHz</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Dock: Clip/Asset Inspector & Export Queue + QC -->
+      <aside class="panel panel-right">
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-right-tab="inspector" data-testid="tab-inspector">Inspector</button>
+          <button class="tab-btn" data-right-tab="queue" data-testid="tab-queue">Render Queue &amp; QC</button>
+        </div>
+
+        <div id="right-panel-inspector" class="tab-body active">
+          <div id="clip-inspector-empty" class="empty-hint">Select a timeline clip or scene/asset to inspect &amp; edit properties.</div>
+          <div id="clip-inspector-body" class="inspector-section hidden">
+            <div class="section-head">
+              <span id="insp-clip-title">CLIP_001</span>
+              <div class="inline-actions">
+                <button id="btn-clip-left" class="btn btn-xs" title="Reorder Earlier">&lt;</button>
+                <button id="btn-clip-right" class="btn btn-xs" title="Reorder Later">&gt;</button>
+                <button id="btn-clip-remove" class="btn btn-xs btn-danger">Del</button>
+              </div>
+            </div>
+            <div id="insp-clip-meta" class="kv-grid"></div>
+
+            <form id="clip-trim-form" class="inspector-form">
+              <div class="two-col">
+                <label>In Frame <input id="insp-in-frame" type="number" min="0" step="1" data-testid="insp-in-frame" /></label>
+                <label>Out Frame <input id="insp-out-frame" type="number" min="1" step="1" data-testid="insp-out-frame" /></label>
+              </div>
+              <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-apply-trim">Apply Frame Trim</button>
+            </form>
+
+            <form id="clip-transition-form" class="inspector-form">
+              <div class="subhead">Incoming Transition</div>
+              <div class="two-col">
+                <label>Type
+                  <select id="insp-trans-type" data-testid="insp-trans-type">
+                    <option value="hard_cut">hard_cut</option>
+                    <option value="cross_dissolve">cross_dissolve</option>
+                    <option value="fade_to_black">fade_to_black</option>
+                    <option value="fade_from_black">fade_from_black</option>
+                    <option value="fade_through_color">fade_through_color</option>
+                    <option value="wipe">wipe</option>
+                    <option value="directional_wipe">directional_wipe</option>
+                    <option value="mask">mask</option>
+                    <option value="depth_aware">depth_aware</option>
+                  </select>
+                </label>
+                <label>Frames <input id="insp-trans-frames" type="number" min="0" step="1" data-testid="insp-trans-frames" /></label>
+              </div>
+              <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-apply-transition">Apply Transition</button>
+            </form>
+          </div>
+
+          <div id="asset-inspector-card" class="inspector-section hidden">
+            <div class="section-head">
+              <span id="insp-asset-name">Asset</span>
+              <button id="btn-approve-asset" class="btn btn-xs btn-accent">Approve</button>
+            </div>
+            <div id="insp-asset-kv" class="kv-grid"></div>
+          </div>
+        </div>
+
+        <div id="right-panel-queue" class="tab-body">
+          <div class="section-head">
+            <span>Export Queue &amp; Validation QC</span>
+          </div>
+          <div id="export-jobs-list" class="scroll-list" data-testid="export-jobs-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Multi-Track Integer-Frame EDL & Audio Timeline -->
+    <footer class="timeline-dock">
+      <div class="timeline-toolbar">
+        <div class="tl-left">
+          <span class="tl-title">EDL TIMELINE (24 FPS / 48 kHz)</span>
+          <span id="tl-summary-badge" class="pill">0 frames (0.00s)</span>
+        </div>
+        <div class="tl-right">
+          <label class="inline-field">
+            <span>Zoom</span>
+            <input id="tl-zoom" type="range" min="10" max="48" value="22" data-testid="tl-zoom" />
+          </label>
+          <span id="tl-sync-badge" class="pill pill-safe">2000 samples/frame Locked</span>
+        </div>
+      </div>
+      <div id="timeline-scroll" class="timeline-scroll">
+        <div id="timeline-canvas" class="timeline-canvas">
+          <div id="timeline-ruler" class="timeline-ruler" data-testid="timeline-ruler"></div>
+          <div id="timeline-playhead" class="timeline-playhead"></div>
+          <div id="timeline-tracks" class="timeline-tracks"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast-banner" class="toast hidden"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

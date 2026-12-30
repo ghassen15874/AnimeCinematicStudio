@@ -1,0 +1,945 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { frameToTime, buildSceneTimeline } from '../timeline/timeline.js';
+import { loadScene } from '../core/scene-manager.js';
+import { OutputManager, sha256Buffer } from '../output/output-manager.js';
+import { QualityControlEngine } from '../quality-control/qc-engine.js';
+import { COMPOSITING_STAGES } from '../render2d/compositor-2d.js';
+import { EdlTimeline } from '../editing/edl-engine.js';
+import { SynchronizedTimeline } from '../editing/av-sync.js';
+import { TransitionEngine } from '../transitions/transition-engine.js';
+import { AssetError, StudioError, ValidationError } from '../core/errors.js';
+
+const require = createRequire(import.meta.url);
+const STUDIO_ROOT = path.resolve(import.meta.dirname, '..', '..');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml'
+};
+
+function defaultPlaywrightLoader() {
+  const { chromium } = require('../../../html-anime/node_modules/playwright');
+  return chromium;
+}
+
+function isUnderRoot(candidate, root) {
+  if (!root) return false;
+  const resolvedRoot = fs.realpathSync(path.resolve(root));
+  const resolvedTarget = fs.realpathSync(path.resolve(candidate));
+  return resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep);
+}
+
+/**
+ * Deterministic Multi-Pass Chromium Frame Renderer.
+ * Guarantees bit-repeatable frame output at t = frameIndex / fps, asset readiness enforcement,
+ * 1-context WebGL memory discipline, safe cancellation/resume, and integrated QC reporting.
+ */
+export class DeterministicRenderer {
+  constructor(options = {}) {
+    this.projectId = options.projectId || 'default_project';
+    this.projectRoot = options.projectRoot ? path.resolve(options.projectRoot) : null;
+    this.studioRoot = path.resolve(options.studioRoot || STUDIO_ROOT);
+    this.width = options.width ?? 1280;
+    this.height = options.height ?? 720;
+    this.fps = options.fps ?? 24;
+    this.executablePath = options.executablePath || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+    this.maxConcurrency = 1; // Enforce 1 active high-resolution WebGL context for 4GB VRAM stability
+    this.postProcessing = Boolean(options.postProcessing ?? false);
+    this.strictAssetReadiness = options.strictAssetReadiness ?? true;
+    this.disposeBetweenShots = options.disposeBetweenShots ?? false;
+
+    this.outputManager = new OutputManager(
+      options.outputDir || path.join(this.projectRoot || this.studioRoot, 'output')
+    );
+    this.qcEngine = new QualityControlEngine(options.qcOptions || {});
+    this._chromiumFactory = options.chromiumLoader || defaultPlaywrightLoader;
+
+    this.initialized = false;
+    this.disposed = false;
+    this.cancelled = false;
+    this.activeScene = null;
+    this.prepared = false;
+
+    this._server = null;
+    this._baseUrl = null;
+    this._browser = null;
+    this._context = null;
+    this._page = null;
+    this._routeHandlers = options.extraStaticMap || null;
+
+    this._perf = this._createEmptyPerfState();
+  }
+
+  _createEmptyPerfState() {
+    const mem = process.memoryUsage();
+    return {
+      assetPrepMs: 0,
+      framesRendered: 0,
+      framesSkippedResume: 0,
+      renderFailures: 0,
+      totalFrameRenderMs: 0,
+      peakHeapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+      peakRssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
+      peakWebGLTextures: 0,
+      peakWebGLRenderTargets: 0,
+      peakEstimatedGpuMemoryMb: 0
+    };
+  }
+
+  _sampleMemoryAndGpu(webglStats = null) {
+    const mem = process.memoryUsage();
+    const heapMb = mem.heapUsed / (1024 * 1024);
+    const rssMb = mem.rss / (1024 * 1024);
+    if (heapMb > this._perf.peakHeapUsedMb) this._perf.peakHeapUsedMb = Number(heapMb.toFixed(2));
+    if (rssMb > this._perf.peakRssMb) this._perf.peakRssMb = Number(rssMb.toFixed(2));
+    if (webglStats) {
+      this._perf.peakWebGLTextures = Math.max(this._perf.peakWebGLTextures, webglStats.textures || 0);
+      this._perf.peakWebGLRenderTargets = Math.max(this._perf.peakWebGLRenderTargets, webglStats.renderTargets || 0);
+      this._perf.peakEstimatedGpuMemoryMb = Math.max(this._perf.peakEstimatedGpuMemoryMb, webglStats.estimatedGpuMemoryMb || 0);
+    }
+  }
+
+  _createHarnessHtml() {
+    return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #000; }
+    #stage { position: relative; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "/node_modules/three/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <script type="module">
+    import { mountHybridStage, getActiveWebGLContextCount } from '/engine/browser.js';
+    window.__ACS = {
+      mountHybridStage,
+      getActiveWebGLContextCount,
+      stage: null
+    };
+  </script>
+</body>
+</html>`;
+  }
+
+  async _startServer() {
+    if (this._server) return;
+    const html = this._createHarnessHtml();
+    const server = http.createServer((req, res) => {
+      const reqUrl = (req.url || '/').split('?')[0];
+      if (reqUrl === '/__renderer_harness__.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(html);
+        return;
+      }
+
+      if (this._routeHandlers && this._routeHandlers.has(reqUrl)) {
+        const entry = this._routeHandlers.get(reqUrl);
+        res.writeHead(200, { 'Content-Type': entry.mimeType || 'application/octet-stream' });
+        res.end(entry.buffer);
+        return;
+      }
+
+      if (reqUrl.startsWith('/__project__/')) {
+        if (!this.projectRoot) {
+          res.writeHead(404); res.end('No projectRoot'); return;
+        }
+        const rel = decodeURIComponent(reqUrl.slice('/__project__/'.length));
+        const target = path.resolve(this.projectRoot, rel);
+        try {
+          if (!fs.existsSync(target) || !fs.statSync(target).isFile() || !isUnderRoot(target, this.projectRoot)) {
+            res.writeHead(403); res.end('Forbidden'); return;
+          }
+          const ext = path.extname(target).toLowerCase();
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          fs.createReadStream(target).pipe(res);
+          return;
+        } catch {
+          res.writeHead(404); res.end('Not found'); return;
+        }
+      }
+
+      const relStudio = decodeURIComponent(reqUrl.replace(/^\/+/, ''));
+      const target = path.resolve(this.studioRoot, relStudio);
+      try {
+        if (!fs.existsSync(target) || !fs.statSync(target).isFile() || !isUnderRoot(target, this.studioRoot)) {
+          res.writeHead(404); res.end('Not found'); return;
+        }
+        const ext = path.extname(target).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        fs.createReadStream(target).pipe(res);
+      } catch {
+        res.writeHead(404); res.end('Not found');
+      }
+    });
+
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address();
+    this._server = server;
+    this._baseUrl = `http://127.0.0.1:${addr.port}`;
+  }
+
+  async initialize() {
+    if (this.disposed) throw new StudioError('RENDERER_DISPOSED', 'Cannot re-initialize a disposed DeterministicRenderer');
+    if (this.initialized) return { ok: true, baseUrl: this._baseUrl, width: this.width, height: this.height };
+
+    await this._startServer();
+    try {
+      const chromium = this._chromiumFactory();
+      const launchOpts = {
+        headless: true,
+        args: [
+          '--use-gl=angle',
+          '--use-angle=swiftshader',
+          '--enable-webgl',
+          '--ignore-gpu-blocklist'
+        ]
+      };
+      if (this.executablePath) launchOpts.executablePath = this.executablePath;
+      this._browser = await chromium.launch(launchOpts);
+      this._context = await this._browser.newContext({ viewport: { width: this.width, height: this.height } });
+      this._page = await this._context.newPage();
+      await this._page.goto(`${this._baseUrl}/__renderer_harness__.html`, { waitUntil: 'load' });
+      await this._page.waitForFunction(() => Boolean(window.__ACS));
+    } catch (err) {
+      await this.dispose();
+      throw err;
+    }
+
+    this.initialized = true;
+    this._sampleMemoryAndGpu();
+    return { ok: true, baseUrl: this._baseUrl, width: this.width, height: this.height, fps: this.fps };
+  }
+
+  _resolveDiskOrUrlSource(spec, bound) {
+    const raw = spec.src || bound?.src || bound?.file_path || spec.filePath || spec.file_path || null;
+    if (!raw) return null;
+
+    // Already an HTTP/data/harness route URL
+    if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:') || raw.startsWith('/__')) {
+      return raw;
+    }
+
+    // Check explicit project filesystem resolution & detect missing files before Chromium starts
+    if (this.projectRoot) {
+      const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(this.projectRoot, raw);
+      if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) {
+        throw new AssetError('MISSING_RUNTIME_ASSET', `Required scene asset file does not exist on disk: "${raw}"`, {
+          src: raw,
+          resolved: candidate
+        });
+      }
+      if (!isUnderRoot(candidate, this.projectRoot) && !isUnderRoot(candidate, this.studioRoot)) {
+        throw new StudioError('PATH_TRAVERSAL', `Asset path escapes project/studio roots: "${raw}"`);
+      }
+      if (isUnderRoot(candidate, this.projectRoot)) {
+        const rel = path.relative(fs.realpathSync(this.projectRoot), fs.realpathSync(candidate));
+        return `/__project__/${rel.split(path.sep).map(encodeURIComponent).join('/')}`;
+      }
+      const relStudio = path.relative(fs.realpathSync(this.studioRoot), fs.realpathSync(candidate));
+      return `/${relStudio.split(path.sep).map(encodeURIComponent).join('/')}`;
+    }
+
+    // Studio root relative path
+    const studioCandidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(this.studioRoot, raw);
+    if (!fs.existsSync(studioCandidate) || !fs.statSync(studioCandidate).isFile()) {
+      throw new AssetError('MISSING_RUNTIME_ASSET', `Required asset does not exist: "${raw}"`, { src: raw, resolved: studioCandidate });
+    }
+    const relStudio = path.relative(fs.realpathSync(this.studioRoot), fs.realpathSync(studioCandidate));
+    return `/${relStudio.split(path.sep).map(encodeURIComponent).join('/')}`;
+  }
+
+  _prepareScenePayload(sceneHandleOrConfig) {
+    const rawConfig = sceneHandleOrConfig?.config ? sceneHandleOrConfig.config : sceneHandleOrConfig;
+    const sceneCopy = structuredClone(rawConfig);
+    const bindings = sceneHandleOrConfig?.assets?.bindings || [];
+    const bindMap = new Map(bindings.map(b => [b.asset_id, b]));
+
+    const resolveLayerList = (list = []) => list.map(layer => {
+      const bound = layer.assetId ? bindMap.get(layer.assetId) : (layer.asset_id ? bindMap.get(layer.asset_id) : null);
+      const needsSource = Boolean(layer.assetId || layer.asset_id || layer.src || layer.filePath || layer.file_path);
+      if (!needsSource) return layer;
+      const resolvedSrc = this._resolveDiskOrUrlSource(layer, bound);
+      if (!resolvedSrc) {
+        throw new AssetError('MISSING_RUNTIME_ASSET', `Layer "${layer.id || layer.character_id}" has no resolvable asset source`, {
+          layer
+        });
+      }
+      return { ...layer, src: resolvedSrc };
+    });
+
+    if (Array.isArray(sceneCopy.layers)) {
+      sceneCopy.layers = resolveLayerList(sceneCopy.layers);
+    }
+
+    for (const sh of sceneCopy.shots || []) {
+      if (Array.isArray(sh.layers)) sh.layers = resolveLayerList(sh.layers);
+      if (Array.isArray(sh.character_positioning)) sh.character_positioning = resolveLayerList(sh.character_positioning);
+    }
+
+    const timeline = buildSceneTimeline(sceneCopy);
+    return { config: sceneCopy, timeline };
+  }
+
+  async _unmountStage() {
+    if (!this._page) return;
+    await this._page.evaluate(() => {
+      if (window.__ACS?.stage) {
+        window.__ACS.stage.dispose();
+        window.__ACS.stage = null;
+      }
+    });
+    this.prepared = false;
+  }
+
+  /**
+   * Prepare a scene or load one by sceneId from projectRoot, resolving & decoding all assets before capture.
+   */
+  async prepare(sceneOrId, options = {}) {
+    if (!this.initialized) {
+      await this.initialize();
+    }
+    this.cancelled = false;
+    const t0 = performance.now();
+
+    let sceneHandle = sceneOrId;
+    if (typeof sceneOrId === 'string') {
+      if (!this.projectRoot) {
+        throw new ValidationError(`Cannot load sceneId "${sceneOrId}" by string without projectRoot`);
+      }
+      sceneHandle = loadScene(this.projectRoot, sceneOrId);
+    }
+
+    const width = options.width ?? this.width;
+    const height = options.height ?? this.height;
+    if (width !== this.width || height !== this.height) {
+      this.width = width;
+      this.height = height;
+      await this._page.setViewportSize({ width, height });
+    }
+
+    // Dispose prior active GPU/DOM stage before preparing new scene (strict single-scene VRAM cap)
+    await this._unmountStage();
+
+    const preparedScene = this._prepareScenePayload(sceneHandle);
+    this.activeScene = preparedScene;
+
+    const readinessReport = await this._page.evaluate(async ({ cfg, width, height, postProcessing, strictAssetReadiness }) => {
+      const root = document.getElementById('stage');
+      const stage = window.__ACS.mountHybridStage(root, cfg, {
+        width,
+        height,
+        postProcessing,
+        strictAssetReadiness
+      });
+      window.__ACS.stage = stage;
+      return await stage.waitUntilReady();
+    }, {
+      cfg: preparedScene.config,
+      width: this.width,
+      height: this.height,
+      postProcessing: options.postProcessing ?? this.postProcessing,
+      strictAssetReadiness: this.strictAssetReadiness
+    });
+
+    if (!readinessReport || readinessReport.failed > 0 || readinessReport.pending > 0) {
+      throw new AssetError('ASSET_READINESS_VIOLATION', `Scene "${preparedScene.config.scene_id}" failed asset readiness gate`, {
+        readinessReport
+      });
+    }
+
+    this.prepared = true;
+    this._perf.assetPrepMs = Number((performance.now() - t0).toFixed(2));
+    this._sampleMemoryAndGpu();
+    return {
+      sceneId: preparedScene.config.scene_id,
+      fps: preparedScene.config.fps ?? this.fps,
+      width: this.width,
+      height: this.height,
+      compositingOrder: COMPOSITING_STAGES,
+      assetReadiness: readinessReport,
+      assetPrepMs: this._perf.assetPrepMs
+    };
+  }
+
+  async _captureAtTimestamp(t, frameIndex = null, options = {}) {
+    if (!this.initialized || !this.prepared || !this.activeScene) {
+      throw new StudioError('RENDERER_NOT_PREPARED', 'Call prepare(scene) before rendering frames');
+    }
+    if (this.cancelled || options.signal?.aborted) {
+      throw new StudioError('RENDER_CANCELLED', 'Rendering cancelled');
+    }
+
+    const tStart = performance.now();
+    const browserEval = await this._page.evaluate(async ({ timestamp, strict }) => {
+      const stage = window.__ACS.stage;
+      const { state, webgl } = stage.seek(timestamp, { strictAssetReadiness: strict });
+
+      // Ensure compositor + WebGL flush settle cleanly before screenshot capture
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const audit = stage.getStageAudit();
+      return {
+        shot_id: state?.shot_id || null,
+        frameIndex: state?.frameIndex ?? null,
+        time: timestamp,
+        webgl,
+        webglStats: audit.webglStats,
+        pipelineInfo: audit.pipelineInfo,
+        assetReadiness: audit.assetReadiness,
+        visibleLayers: audit.visibleLayers,
+        zeroBoundsLayers: audit.zeroBoundsLayers
+      };
+    }, { timestamp: t, strict: this.strictAssetReadiness });
+
+    const pngBuffer = await this._page.screenshot({ type: 'png' });
+    const renderMs = performance.now() - tStart;
+
+    this._perf.framesRendered++;
+    this._perf.totalFrameRenderMs += renderMs;
+    this._sampleMemoryAndGpu(browserEval.webglStats);
+
+    const actualFrameIdx = frameIndex ?? browserEval.frameIndex ?? Math.round(t * this.fps);
+    const qcResult = this.qcEngine.evaluateFrame({
+      frameIndex: actualFrameIdx,
+      bufferOrPath: pngBuffer,
+      assetReadiness: browserEval.assetReadiness,
+      stageAudit: {
+        visibleLayers: browserEval.visibleLayers,
+        zeroBoundsLayers: browserEval.zeroBoundsLayers
+      }
+    }, {
+      width: this.width,
+      height: this.height,
+      allowDarkScene: options.allowDarkScene ?? false,
+      expectedVisibleLayers: options.expectedVisibleLayers ?? 0
+    });
+
+    const { _rgba, ...cleanQc } = qcResult;
+
+    return {
+      sceneId: this.activeScene.config.scene_id,
+      shotId: browserEval.shot_id,
+      frameIndex: actualFrameIdx,
+      timestampSec: t,
+      width: this.width,
+      height: this.height,
+      pngBuffer,
+      sha256: sha256Buffer(pngBuffer),
+      renderMs: Number(renderMs.toFixed(3)),
+      webgl: browserEval.webgl,
+      pipelineInfo: browserEval.pipelineInfo,
+      stageAudit: {
+        visibleLayers: browserEval.visibleLayers,
+        zeroBoundsLayers: browserEval.zeroBoundsLayers
+      },
+      assetReadiness: browserEval.assetReadiness,
+      qc: cleanQc
+    };
+  }
+
+  async renderFrame(frameIndex, options = {}) {
+    if (!Number.isInteger(frameIndex) || frameIndex < 0) {
+      throw new ValidationError(`Invalid frameIndex ${frameIndex}`);
+    }
+    const fps = this.activeScene?.config?.fps ?? this.fps;
+    const t = frameToTime(frameIndex, fps);
+    return await this._captureAtTimestamp(t, frameIndex, options);
+  }
+
+  async renderAtTime(time, options = {}) {
+    if (typeof time !== 'number' || !Number.isFinite(time) || time < 0) {
+      throw new ValidationError(`Invalid timestamp ${time}`);
+    }
+    return await this._captureAtTimestamp(time, null, options);
+  }
+
+  async renderShot(shotId, options = {}) {
+    if (!this.prepared || !this.activeScene) {
+      throw new StudioError('RENDERER_NOT_PREPARED', 'Call prepare(scene) before renderShot()');
+    }
+    const sceneCfg = this.activeScene.config;
+    const sceneId = sceneCfg.scene_id;
+    const fps = sceneCfg.fps ?? this.fps;
+    const slot = this.activeScene.timeline.slots.find(s => s.shot_id === shotId);
+    if (!slot) {
+      throw new ValidationError(`Shot "${shotId}" not found in scene "${sceneId}"`);
+    }
+
+    const startFrame = slot.startFrame;
+    const frameCount = Math.max(1, slot.endFrame - startFrame);
+    const frameIndices = Array.from({ length: frameCount }, (_, i) => startFrame + i);
+
+    const resume = options.resume ?? true;
+    const overwrite = options.overwrite ?? false;
+    const maxFrames = options.maxFrames ?? Infinity;
+
+    this.outputManager.initShotOutput({
+      projectId: this.projectId,
+      sceneId,
+      shotId,
+      fps,
+      width: this.width,
+      height: this.height,
+      totalFrames: frameCount,
+      startFrame
+    });
+
+    const plan = this.outputManager.planShotFrames({
+      projectId: this.projectId,
+      sceneId,
+      shotId,
+      frameIndices,
+      resume,
+      overwrite
+    });
+
+    this._perf.framesSkippedResume += plan.skippedCompleted.length;
+
+    const frameInputsForQc = new Map();
+    for (const skipped of plan.skippedCompleted) {
+      frameInputsForQc.set(skipped.frameIndex, {
+        frameIndex: skipped.frameIndex,
+        bufferOrPath: skipped.filePath,
+        assetReadiness: null,
+        stageAudit: null
+      });
+    }
+
+    let renderedNow = 0;
+    let interrupted = false;
+
+    for (const item of plan.toRender) {
+      if (this.cancelled || options.signal?.aborted || renderedNow >= maxFrames) {
+        interrupted = true;
+        break;
+      }
+      if (typeof options.beforeFrame === 'function') {
+        await options.beforeFrame(item.frameIndex, renderedNow);
+      }
+
+      try {
+        const cap = await this.renderFrame(item.frameIndex, options);
+        this.outputManager.writeFrame({
+          projectId: this.projectId,
+          sceneId,
+          shotId,
+          frameIndex: item.frameIndex,
+          timestampSec: cap.timestampSec,
+          pngBuffer: cap.pngBuffer,
+          width: this.width,
+          height: this.height,
+          renderMs: cap.renderMs,
+          overwrite: overwrite || resume
+        });
+        frameInputsForQc.set(item.frameIndex, {
+          frameIndex: item.frameIndex,
+          bufferOrPath: cap.pngBuffer,
+          assetReadiness: cap.assetReadiness,
+          stageAudit: cap.stageAudit
+        });
+        renderedNow++;
+      } catch (err) {
+        this._perf.renderFailures++;
+        this.outputManager.recordFailedFrame({
+          projectId: this.projectId,
+          sceneId,
+          shotId,
+          frameIndex: item.frameIndex,
+          timestampSec: frameToTime(item.frameIndex, fps),
+          error: err
+        });
+        this.outputManager.finalizeShotOutput({ projectId: this.projectId, sceneId, shotId, status: 'failed' });
+        throw err;
+      }
+    }
+
+    if (interrupted) {
+      const manifest = this.outputManager.finalizeShotOutput({
+        projectId: this.projectId,
+        sceneId,
+        shotId,
+        status: this.cancelled ? 'cancelled' : 'in_progress',
+        metrics: this.getResourceSnapshot()
+      });
+      return {
+        sceneId,
+        shotId,
+        status: manifest.status,
+        completedCount: plan.skippedCompleted.length + renderedNow,
+        skippedResumeCount: plan.skippedCompleted.length,
+        renderedCount: renderedNow,
+        totalFrames: frameCount,
+        shotDir: plan.shotDir,
+        manifest,
+        qcReport: null
+      };
+    }
+
+    const orderedQcInputs = frameIndices.map(idx => frameInputsForQc.get(idx));
+    const hasCameraMotion = Boolean(slot.shot.camera?.keyframes?.length > 1 || slot.shot.atmosphere?.camera_shake?.enabled);
+    const qcReport = this.qcEngine.evaluateShotSequence(orderedQcInputs, {
+      sceneId,
+      shotId,
+      width: this.width,
+      height: this.height,
+      allowDarkScene: options.allowDarkScene ?? false,
+      expectMotion: options.expectMotion ?? hasCameraMotion
+    });
+
+    const qcPath = this.outputManager.writeShotQCReport({ projectId: this.projectId, sceneId, shotId, qcReport });
+    const manifest = this.outputManager.finalizeShotOutput({
+      projectId: this.projectId,
+      sceneId,
+      shotId,
+      status: 'completed',
+      metrics: this.getResourceSnapshot()
+    });
+
+    if (this.disposeBetweenShots) {
+      await this._unmountStage();
+      // Re-prepare cleanly if another shot will follow in the same scene
+      this.prepared = false;
+    }
+
+    return {
+      sceneId,
+      shotId,
+      status: 'completed',
+      completedCount: frameCount,
+      skippedResumeCount: plan.skippedCompleted.length,
+      renderedCount: renderedNow,
+      totalFrames: frameCount,
+      shotDir: plan.shotDir,
+      qcPath,
+      manifest,
+      qcReport
+    };
+  }
+
+  async renderScene(sceneOrId, options = {}) {
+    const prep = await this.prepare(sceneOrId, options);
+    const sceneId = prep.sceneId;
+    const shotIds = this.activeScene.timeline.slots.map(s => s.shot_id);
+    const shotResults = [];
+    const shotQcReports = [];
+
+    for (const sid of shotIds) {
+      if (!this.prepared) {
+        await this.prepare(sceneOrId, options);
+      }
+      const res = await this.renderShot(sid, options);
+      shotResults.push(res);
+      if (res.qcReport) shotQcReports.push(res.qcReport);
+      if (res.status !== 'completed') break;
+    }
+
+    const sceneQcReport = this.qcEngine.evaluateSceneQC(sceneId, shotQcReports);
+    const sceneManifest = {
+      schema: 'scene_render_manifest/v1',
+      projectId: this.projectId,
+      sceneId,
+      width: this.width,
+      height: this.height,
+      fps: this.fps,
+      status: shotResults.every(r => r.status === 'completed') ? 'completed' : 'incomplete',
+      shots: shotResults.map(r => ({
+        shotId: r.shotId,
+        status: r.status,
+        completedCount: r.completedCount,
+        totalFrames: r.totalFrames,
+        shotDir: r.shotDir
+      })),
+      performance: this.getResourceSnapshot(),
+      updatedAt: new Date().toISOString()
+    };
+
+    const written = this.outputManager.writeSceneOutputs({
+      projectId: this.projectId,
+      sceneId,
+      sceneManifest,
+      sceneQcReport
+    });
+
+    // Strict inter-scene memory discipline: dispose active Chromium scene stage immediately after finishing scene!
+    await this._unmountStage();
+
+    return {
+      sceneId,
+      status: sceneManifest.status,
+      shots: shotResults,
+      sceneQcReport,
+      ...written,
+      performance: this.getResourceSnapshot()
+    };
+  }
+
+  async renderSequence(sceneList, options = {}) {
+    const sceneResults = [];
+    for (const sceneOrId of sceneList) {
+      if (this.cancelled || options.signal?.aborted) break;
+      const res = await this.renderScene(sceneOrId, options);
+      sceneResults.push(res);
+    }
+    return {
+      projectId: this.projectId,
+      sceneCount: sceneResults.length,
+      scenes: sceneResults,
+      performance: this.getResourceSnapshot()
+    };
+  }
+
+  /**
+   * Render a complete frame-accurate EDL + Transitions + 48kHz Audio timeline using a single Chromium WebGL context.
+   */
+  async renderEdlSequence(syncOrEdl, sceneResolver = null, options = {}) {
+    const sync = syncOrEdl instanceof SynchronizedTimeline
+      ? syncOrEdl
+      : (syncOrEdl instanceof EdlTimeline
+        ? new SynchronizedTimeline({ edl: syncOrEdl })
+        : new SynchronizedTimeline(syncOrEdl));
+
+    const { edl, audio } = sync;
+    if (options.validateDurationMatch) {
+      sync.validateSync({ requireDurationMatch: true, toleranceFrames: options.durationToleranceFrames ?? 0 });
+    }
+
+    const resolveScene = (sceneId) => {
+      if (typeof sceneResolver === 'function') return sceneResolver(sceneId);
+      if (sceneResolver instanceof Map) return sceneResolver.get(sceneId);
+      if (sceneResolver && typeof sceneResolver === 'object' && sceneResolver[sceneId]) return sceneResolver[sceneId];
+      return sceneId;
+    };
+
+    const edlShotDirId = 'SHOT_EDIT';
+    const edlSceneId = edl.edlId || 'EDL_MAIN';
+    const resume = options.resume ?? true;
+    const overwrite = options.overwrite ?? false;
+
+    this.outputManager.initShotOutput({
+      projectId: this.projectId,
+      sceneId: edlSceneId,
+      shotId: edlShotDirId,
+      fps: edl.fps,
+      width: this.width,
+      height: this.height,
+      totalFrames: edl.totalFrames,
+      startFrame: 0
+    });
+
+    const allGlobalFrames = Array.from({ length: edl.totalFrames }, (_, i) => i);
+    const plan = this.outputManager.planShotFrames({
+      projectId: this.projectId,
+      sceneId: edlSceneId,
+      shotId: edlShotDirId,
+      frameIndices: allGlobalFrames,
+      resume,
+      overwrite
+    });
+
+    this._perf.framesSkippedResume += plan.skippedCompleted.length;
+
+    const frameResults = new Map();
+    for (const skipped of plan.skippedCompleted) {
+      frameResults.set(skipped.frameIndex, {
+        frameIndex: skipped.frameIndex,
+        bufferOrPath: skipped.filePath,
+        assetReadiness: null,
+        stageAudit: null
+      });
+    }
+
+    const pendingIndices = plan.toRender.map(item => item.frameIndex).slice(0, options.maxFrames ?? plan.toRender.length);
+    const transitionEngine = new TransitionEngine();
+
+    // Group needed source frames by sceneId so Chromium loads each scene ONCE under 1-context VRAM limits
+    const sceneNeeds = new Map();
+    for (const gFrame of pendingIndices) {
+      const av = sync.evaluateFrame(gFrame);
+      for (const ac of av.video.activeClips) {
+        if (!sceneNeeds.has(ac.sceneId)) sceneNeeds.set(ac.sceneId, new Map());
+        const m = sceneNeeds.get(ac.sceneId);
+        const key = `${ac.clipId}:${ac.localFrame}`;
+        if (!m.has(key)) {
+          m.set(key, { key, localFrame: ac.localFrame, localTimeSec: ac.localTimeSec });
+        }
+      }
+    }
+
+    // Store captured source PNGs in a disk staging directory under edl output rather than holding uncompressed frames in RAM
+    const stageTmpDir = path.join(plan.shotDir, '.edl_src_cache');
+    fs.mkdirSync(stageTmpDir, { recursive: true });
+    try {
+      for (const [sceneId, neededMap] of sceneNeeds.entries()) {
+        if (this.cancelled || options.signal?.aborted) break;
+        await this.prepare(resolveScene(sceneId), options);
+        for (const req of neededMap.values()) {
+          if (this.cancelled || options.signal?.aborted) break;
+          const cap = await this._captureAtTimestamp(req.localTimeSec, req.localFrame, {
+            allowDarkScene: options.allowDarkScene ?? false
+          });
+          req.pngPath = path.join(stageTmpDir, `${req.key.replace(/[^A-Za-z0-9_-]/g, '_')}.png`);
+          fs.writeFileSync(req.pngPath, cap.pngBuffer);
+        }
+        await this._unmountStage();
+      }
+
+      const qcInputsOrdered = [];
+      let renderedCount = 0;
+
+      for (const gFrame of pendingIndices) {
+        if (this.cancelled || options.signal?.aborted) break;
+        const av = sync.evaluateFrame(gFrame);
+        const clips = av.video.activeClips;
+        const tr = av.video.transition;
+
+        let finalPng = null;
+        if (clips.length === 2 && tr) {
+          const pA = sceneNeeds.get(clips[0].sceneId).get(`${clips[0].clipId}:${clips[0].localFrame}`).pngPath;
+          const pB = sceneNeeds.get(clips[1].sceneId).get(`${clips[1].clipId}:${clips[1].localFrame}`).pngPath;
+          finalPng = transitionEngine.composePngBuffers(fs.readFileSync(pA), fs.readFileSync(pB), tr, tr.progress);
+        } else if (clips.length >= 1) {
+          const p0 = sceneNeeds.get(clips[0].sceneId).get(`${clips[0].clipId}:${clips[0].localFrame}`).pngPath;
+          const rawBuf = fs.readFileSync(p0);
+          if (tr && (tr.kind === 'fade_in' || tr.kind === 'fade_out')) {
+            finalPng = tr.kind === 'fade_in'
+              ? transitionEngine.composePngBuffers(null, rawBuf, tr, tr.progress)
+              : transitionEngine.composePngBuffers(rawBuf, null, tr, tr.progress);
+          } else {
+            finalPng = rawBuf;
+          }
+        }
+
+        const written = this.outputManager.writeFrame({
+          projectId: this.projectId,
+          sceneId: edlSceneId,
+          shotId: edlShotDirId,
+          frameIndex: gFrame,
+          timestampSec: av.timestampSec,
+          pngBuffer: finalPng,
+          width: this.width,
+          height: this.height,
+          renderMs: 0,
+          overwrite: overwrite || resume
+        });
+
+        const allowFadeBlack = Boolean(
+          tr && ((tr.type === 'fade_to_black' && tr.isLastTransitionFrame) || (tr.type === 'fade_from_black' && tr.isFirstTransitionFrame))
+        );
+        frameResults.set(gFrame, {
+          frameIndex: gFrame,
+          bufferOrPath: finalPng,
+          allowBlackTransitionFrame: allowFadeBlack
+        });
+        renderedCount++;
+      }
+
+      const interrupted = frameResults.size < edl.totalFrames || this.cancelled;
+      let qcReport = null;
+      if (!interrupted) {
+        for (const idx of allGlobalFrames) {
+          qcInputsOrdered.push(frameResults.get(idx));
+        }
+        qcReport = this.qcEngine.evaluateShotSequence(qcInputsOrdered, {
+          sceneId: edlSceneId,
+          shotId: edlShotDirId,
+          width: this.width,
+          height: this.height,
+          allowDarkScene: options.allowDarkScene ?? false,
+          expectMotion: options.expectMotion ?? false
+        });
+        this.outputManager.writeShotQCReport({ projectId: this.projectId, sceneId: edlSceneId, shotId: edlShotDirId, qcReport });
+      }
+
+      let masterAudioInfo = null;
+      if (!interrupted && audio.getTotalSamples() > 0) {
+        const audioOutPath = path.join(plan.shotDir, 'master_audio.wav');
+        const targetSamples = edl.totalFrames * sync.samplesPerFrame;
+        masterAudioInfo = audio.renderMixedWavStream(audioOutPath, targetSamples);
+      }
+
+      const manifest = this.outputManager.finalizeShotOutput({
+        projectId: this.projectId,
+        sceneId: edlSceneId,
+        shotId: edlShotDirId,
+        status: interrupted ? (this.cancelled ? 'cancelled' : 'in_progress') : 'completed',
+        metrics: this.getResourceSnapshot()
+      });
+
+      return {
+        edlId: edlSceneId,
+        status: manifest.status,
+        renderedCount,
+        skippedResumeCount: plan.skippedCompleted.length,
+        totalFrames: edl.totalFrames,
+        shotDir: plan.shotDir,
+        masterAudio: masterAudioInfo,
+        qcReport,
+        manifest
+      };
+    } finally {
+      fs.rmSync(stageTmpDir, { recursive: true, force: true });
+    }
+  }
+
+  cancel() {
+    this.cancelled = true;
+  }
+
+  getResourceSnapshot() {
+    const avgFrameMs = this._perf.framesRendered > 0
+      ? Number((this._perf.totalFrameRenderMs / this._perf.framesRendered).toFixed(2))
+      : 0;
+    const effectiveFps = avgFrameMs > 0 ? Number((1000 / avgFrameMs).toFixed(2)) : 0;
+    const mem = process.memoryUsage();
+    return {
+      ...this._perf,
+      avgFrameRenderMs: avgFrameMs,
+      effectiveFps,
+      currentHeapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+      currentRssMb: Number((mem.rss / (1024 * 1024)).toFixed(2))
+    };
+  }
+
+  async dispose() {
+    if (this.disposed) return;
+    try {
+      await this._unmountStage();
+    } catch { /* ignore unmount error during teardown */ }
+    if (this._page) {
+      try { await this._page.close(); } catch { /* ignore */ }
+      this._page = null;
+    }
+    if (this._context) {
+      try { await this._context.close(); } catch { /* ignore */ }
+      this._context = null;
+    }
+    if (this._browser) {
+      try { await this._browser.close(); } catch { /* ignore */ }
+      this._browser = null;
+    }
+    if (this._server) {
+      this._server.closeAllConnections?.();
+      this._server.unref?.();
+      await new Promise(resolve => this._server.close(resolve));
+      this._server = null;
+      this._baseUrl = null;
+    }
+    this.initialized = false;
+    this.prepared = false;
+    this.disposed = true;
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "scene_id": "SC004",
+  "bindings": [
+    {
+      "asset_id": "AST_BG_SKYLINE",
+      "file_path": "assets/environments/skyline_bluehour.png",
+      "sha256": "05533ea23601ea04ec34905d4f3344b7008e043634c1704eca23bdce36df36f0",
+      "category": "environments",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "opaque",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_ENV_ROOFTOP",
+      "file_path": "assets/environments/rooftop_terrace.png",
+      "sha256": "fa4106d20f38ff914844019c4154e73117534972fa4352bed47171d808812196",
+      "category": "environments",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_FG_RAILING",
+      "file_path": "assets/foregrounds/fg_railing.png",
+      "sha256": "c96d247c23187a905e05aaa6c495a20e2298dfa05c373a5f4829b74f277652c4",
+      "category": "foregrounds",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_CHAR_STAND_BODY",
+      "file_path": "assets/characters/protagonist_stand_body.png",
+      "sha256": "b494c445c8f80610c665a3822eb5b1da6a8e877b350de6eb6c997185aa848935",
+      "category": "characters",
+      "resolution": {
+        "width": 864,
+        "height": 1152
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_CHAR_STAND_SCARF",
+      "file_path": "assets/characters/protagonist_stand_scarf.png",
+      "sha256": "02bb076bebcf17f588d8e47af9febf7467560bb5bba07039c6a3e35345d2972c",
+      "category": "characters",
+      "resolution": {
+        "width": 864,
+        "height": 1152
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_FX_RAIN_MID",
+      "file_path": "assets/effects/rain_mid_depth.png",
+      "sha256": "e55361c92f95991540a28c678d469b79ab989b84b2fdbe1e4385b079d3fbcbb6",
+      "category": "effects",
+      "resolution": {
+        "width": 1920,
+        "height": 2160
+      },
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_RAIN",
+      "file_path": "assets/audio/rain_ambience_48k.wav",
+      "sha256": "56012c997bb508029a5d623c30e1192fcb2055b9e817769fd2c68cc8f8710670",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    },
+    {
+      "asset_id": "AST_AUD_MUSIC",
+      "file_path": "assets/audio/music_score_48k.wav",
+      "sha256": "6c1379a28b46a58656b487f9ea8b6ff7f7021438665bb8903ee817172ea09f1b",
+      "category": "audio",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "approval_status": "approved",
+      "shots": [
+        "SH001"
+      ]
+    }
+  ]
+}

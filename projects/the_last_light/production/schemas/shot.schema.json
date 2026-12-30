@@ -1,0 +1,178 @@
+{
+  "$id": "shot.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shot_id",
+    "scene_id",
+    "start_sec",
+    "duration_sec",
+    "shot_type",
+    "camera_angle",
+    "camera_movement",
+    "composition",
+    "lighting",
+    "atmosphere",
+    "animation",
+    "transition",
+    "audio",
+    "emotional_purpose"
+  ],
+  "properties": {
+    "shot_id": {
+      "type": "string",
+      "pattern": "^SH[0-9]{3,}$"
+    },
+    "scene_id": {
+      "type": "string",
+      "pattern": "^SC[0-9]{3,}$"
+    },
+    "start_sec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "duration_sec": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 300
+    },
+    "shot_type": {
+      "type": "string",
+      "enum": [
+        "extreme_wide",
+        "wide",
+        "medium",
+        "close_up",
+        "extreme_close_up",
+        "over_the_shoulder",
+        "insert",
+        "establishing"
+      ]
+    },
+    "camera_angle": {
+      "type": "string",
+      "enum": [
+        "eye_level",
+        "low_angle",
+        "high_angle",
+        "birds_eye",
+        "dutch",
+        "worms_eye"
+      ]
+    },
+    "camera_movement": {
+      "type": "string",
+      "enum": [
+        "static",
+        "slow_zoom_in",
+        "slow_zoom_out",
+        "dolly_in",
+        "dolly_out",
+        "pan_left",
+        "pan_right",
+        "tilt_up",
+        "tilt_down",
+        "tracking",
+        "crane",
+        "handheld"
+      ]
+    },
+    "composition": {
+      "type": "object"
+    },
+    "camera": {
+      "type": "object"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "character_positioning": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "background_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "foreground_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lighting": {
+      "type": "object"
+    },
+    "atmosphere": {
+      "type": "object"
+    },
+    "animation": {
+      "type": "object"
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "duration_sec"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "hard_cut",
+            "cross_dissolve",
+            "fade_black",
+            "fade_to_black",
+            "fade_from_black",
+            "fade_white",
+            "fade_through_color",
+            "match_cut",
+            "impact_flash",
+            "wipe_svg",
+            "wipe",
+            "directional_wipe",
+            "mask",
+            "depth_aware"
+          ]
+        },
+        "duration_sec": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "audio": {
+      "type": "object"
+    },
+    "emotional_purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "asset_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^AST_[A-Z0-9_]{3,64}$"
+      }
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending_review",
+        "approved",
+        "rejected"
+      ]
+    }
+  }
+}

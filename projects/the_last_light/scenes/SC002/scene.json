@@ -1,0 +1,345 @@
+{
+  "isolated": true,
+  "scene_id": "SC002",
+  "title": "Shot B — Cinematic Approach & Parallax",
+  "duration_sec": 5.5,
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "shots": [
+    {
+      "shot_id": "SH001",
+      "scene_id": "SC002",
+      "start_sec": 0,
+      "duration_sec": 5.5,
+      "shot_type": "medium",
+      "camera_angle": "low_angle",
+      "camera_movement": "dolly_in",
+      "composition": {
+        "framing": "medium_approach_parallax"
+      },
+      "camera": {
+        "initial": {
+          "focalLength": 50,
+          "fovDeg": 38,
+          "focusDistance": 50,
+          "aperture": 2.8,
+          "panX": 10,
+          "panY": 0,
+          "dollyZ": 1,
+          "zoom": 1.05
+        },
+        "keyframes": [
+          {
+            "t": 0,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": 10,
+              "panY": 0,
+              "dollyZ": 1,
+              "zoom": 1.05,
+              "focusDistance": 49
+            }
+          },
+          {
+            "t": 5.5,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": 52,
+              "panY": -24,
+              "dollyZ": 10.5,
+              "zoom": 1.18,
+              "focusDistance": 39.5
+            }
+          }
+        ]
+      },
+      "character_positioning": [
+        {
+          "layerId": "renji_stand_scarf",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_SCARF",
+          "file_path": "assets/characters/protagonist_stand_scarf.png",
+          "zIndex": 44,
+          "depthZ": 0.1,
+          "x": 90,
+          "y": 118,
+          "boxWidth": 480,
+          "boxHeight": 640,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 118,
+                "rotationDeg": -0.4,
+                "scaleX": 0.99
+              }
+            },
+            {
+              "t": 1.4,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 114,
+                "rotationDeg": 0.7,
+                "scaleX": 1.04
+              }
+            },
+            {
+              "t": 2.8,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 116,
+                "rotationDeg": -0.4,
+                "scaleX": 0.985
+              }
+            },
+            {
+              "t": 4.1,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 114,
+                "rotationDeg": 0.6,
+                "scaleX": 1.035
+              }
+            },
+            {
+              "t": 5.5,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 117,
+                "rotationDeg": -0.2,
+                "scaleX": 1
+              }
+            }
+          ]
+        },
+        {
+          "layerId": "renji_stand_body",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_STAND_BODY",
+          "file_path": "assets/characters/protagonist_stand_body.png",
+          "zIndex": 45,
+          "depthZ": 0,
+          "x": 90,
+          "y": 118,
+          "boxWidth": 480,
+          "boxHeight": 640,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 118,
+                "rotationDeg": -0.2
+              }
+            },
+            {
+              "t": 2.8,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 114,
+                "rotationDeg": 0.35
+              }
+            },
+            {
+              "t": 5.5,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 117,
+                "rotationDeg": -0.1
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": {
+        "key": "horizon_twilight_warm",
+        "rimColor": "rgba(205, 224, 255, 0.22)",
+        "rimBlurPx": 2
+      },
+      "atmosphere": {
+        "atmospheric_fog": {
+          "enabled": true,
+          "density": 0.24
+        },
+        "light_rays": {
+          "enabled": true,
+          "intensity": 0.3
+        },
+        "rain": {
+          "enabled": true,
+          "count": 90
+        },
+        "wind_particles": {
+          "enabled": true,
+          "count": 40
+        },
+        "floating_dust": {
+          "enabled": true,
+          "count": 45
+        },
+        "bloom_prep": {
+          "enabled": true,
+          "threshold": 0.72,
+          "strength": 0.35
+        },
+        "color_grading": {
+          "enabled": true,
+          "preset": "cinematic_moonlight"
+        }
+      },
+      "animation": {
+        "wind": true,
+        "camera_dolly": true
+      },
+      "transition": {
+        "type": "cross_dissolve",
+        "duration_sec": 0.5
+      },
+      "audio": {
+        "tracks": [
+          "AST_AUD_RAIN",
+          "AST_AUD_WIND",
+          "AST_AUD_MUSIC",
+          "AST_AUD_SFX"
+        ]
+      },
+      "emotional_purpose": "Close distance smoothly as rooftop rails diverge in 2.5D parallax and breeze picks up",
+      "asset_refs": [
+        "AST_BG_SKYLINE",
+        "AST_ENV_ROOFTOP",
+        "AST_FG_RAILING",
+        "AST_CHAR_STAND_BODY",
+        "AST_CHAR_STAND_SCARF",
+        "AST_FX_RAIN_FAR",
+        "AST_FX_RAIN_MID",
+        "AST_AUD_RAIN",
+        "AST_AUD_WIND",
+        "AST_AUD_MUSIC",
+        "AST_AUD_SFX"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg_skyline",
+      "type": "background_plate",
+      "assetId": "AST_BG_SKYLINE",
+      "filePath": "assets/environments/skyline_bluehour.png",
+      "zIndex": 5,
+      "depthZ": -28,
+      "y": -30,
+      "boxWidth": 2560,
+      "boxHeight": 1440,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_far",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_FAR",
+      "filePath": "assets/effects/rain_far_depth.png",
+      "zIndex": 18,
+      "depthZ": -18,
+      "opacity": 0.45,
+      "boxWidth": 2400,
+      "boxHeight": 2700,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -380,
+            "x": 25
+          }
+        },
+        {
+          "t": 5.5,
+          "easing": "linear",
+          "value": {
+            "y": 320,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "mid_rooftop",
+      "type": "midground_element",
+      "assetId": "AST_ENV_ROOFTOP",
+      "filePath": "assets/environments/rooftop_terrace.png",
+      "zIndex": 32,
+      "depthZ": -8,
+      "y": 15,
+      "boxWidth": 1860,
+      "boxHeight": 1046,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_mid",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_MID",
+      "filePath": "assets/effects/rain_mid_depth.png",
+      "zIndex": 62,
+      "depthZ": 4,
+      "opacity": 0.5,
+      "boxWidth": 1600,
+      "boxHeight": 1800,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -360,
+            "x": 25
+          }
+        },
+        {
+          "t": 5.5,
+          "easing": "linear",
+          "value": {
+            "y": 360,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "fg_rail",
+      "type": "foreground_element",
+      "assetId": "AST_FG_RAILING",
+      "filePath": "assets/foregrounds/fg_railing.png",
+      "zIndex": 82,
+      "depthZ": 9,
+      "boxWidth": 1180,
+      "boxHeight": 664,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "ease_in_out",
+          "value": {
+            "y": -10
+          }
+        },
+        {
+          "t": 5.5,
+          "easing": "ease_in_out",
+          "value": {
+            "y": 110
+          }
+        }
+      ]
+    }
+  ],
+  "camera": {},
+  "lighting": {},
+  "effects": {
+    "seed": 202
+  },
+  "audio": {}
+}

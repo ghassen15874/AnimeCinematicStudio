@@ -1,0 +1,58 @@
+{
+  "projectId": "the_last_light",
+  "art_direction": {
+    "visual_identity": "Theatrical Makoto Shinkai / ufotable-inspired blue-hour anime film aesthetic",
+    "line_art": "Clean variable dark navy/charcoal ink contour (#10121e)",
+    "shading_approach": "Two-tone cel shadows balanced with warm amber twilight rim lighting",
+    "palette": [
+      "#0d1a38",
+      "#234078",
+      "#dbe6f7",
+      "#e8b468",
+      "#f05468"
+    ],
+    "lighting_language": "Cool cobalt twilight ambient fill contrasted by low golden-amber horizon rim light (\"the last light\")",
+    "texture": "Painterly wet concrete reflections, atmospheric dusk haze",
+    "detail_level": "High-detail skyline architecture + sharp anime character eyes & wind-blown fabric"
+  },
+  "characters": [
+    {
+      "character_id": "CHAR_RENJI",
+      "name": "Renji",
+      "face_proportions": "Lean 18-year-old anime proportions, defined jaw, earnest expression",
+      "hair": "Tousled wind-swept short dark indigo-black locks catching warm rim highlights",
+      "eyes": "Warm expressive amber-brown anime irises with skylight catchlights",
+      "clothing": "Long unbuttoned dark slate-navy trench coat, charcoal inner shirt, cool ice-grey woven scarf with tassels",
+      "accessories": [
+        "Ice-grey woven scarf"
+      ],
+      "body_proportions": "Tall slender teenage silhouette",
+      "colors": {
+        "hair": "#181e30",
+        "eye": "#a66830",
+        "coat": "#243146",
+        "scarf": "#cfd8e4"
+      },
+      "expressions": [
+        "contemplative",
+        "emotional_gaze"
+      ],
+      "approved_poses": [
+        "standing_three_quarter",
+        "closeup_horizon_gaze"
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "environment_id": "ENV_ROOFTOP_DUSK",
+      "name": "Urban Apartment Rooftop at Blue Hour",
+      "architecture": "Weathered concrete deck with shallow rainwater puddles, concrete parapet wall, galvanized metal safety railing, rooftop HVAC vent unit",
+      "geography": "Elevated overlooking a dense Tokyo-style skyline with glowing towers and horizon rain clouds",
+      "time_of_day": "Blue-hour dusk immediately after rainfall",
+      "weather": "Clearing twilight drizzle with gentle cool wind",
+      "lighting": "Deep cobalt sky zenith, warm amber sunset seam behind cloud shelf",
+      "color_continuity": "Unified BT.709 cool twilight base + warm horizon accents across all 4 shots"
+    }
+  ]
+}

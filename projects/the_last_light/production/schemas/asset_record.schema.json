@@ -1,0 +1,190 @@
+{
+  "$id": "asset_record.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "asset_id",
+    "asset_name",
+    "category",
+    "file_path",
+    "sha256",
+    "byte_size",
+    "source",
+    "resolution",
+    "format",
+    "transparency",
+    "approval_status"
+  ],
+  "properties": {
+    "asset_id": {
+      "type": "string",
+      "pattern": "^AST_[A-Z0-9_]{3,64}$"
+    },
+    "asset_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "characters",
+        "environments",
+        "foregrounds",
+        "props",
+        "effects",
+        "textures",
+        "audio"
+      ]
+    },
+    "file_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "byte_size": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "png",
+        "webp",
+        "jpg",
+        "svg",
+        "wav"
+      ]
+    },
+    "transparency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hasAlpha",
+        "mode"
+      ],
+      "properties": {
+        "hasAlpha": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "rgba",
+            "palette_trns",
+            "grayscale_alpha",
+            "vector_alpha",
+            "opaque",
+            "audio_none"
+          ]
+        },
+        "inspected": {
+          "type": "boolean"
+        },
+        "variableAlphaDetected": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "audio": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "sampleRate",
+        "channels",
+        "bitsPerSample",
+        "durationSec"
+      ],
+      "properties": {
+        "sampleRate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bitsPerSample": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "durationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "scene_references": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^SC[0-9]{3,}$"
+      }
+    },
+    "shot_references": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^SC[0-9]{3,}:SH[0-9]{3,}$"
+      }
+    },
+    "character_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^CHAR_[A-Z0-9_]+$"
+    },
+    "environment_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ENV_[A-Z0-9_]+$"
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "needs_upscale"
+      ]
+    },
+    "production_notes": {
+      "type": "string"
+    }
+  }
+}

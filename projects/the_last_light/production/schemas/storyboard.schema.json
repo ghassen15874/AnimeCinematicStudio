@@ -1,0 +1,68 @@
+{
+  "$id": "storyboard.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "scenes"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scene_id",
+          "title",
+          "shots"
+        ],
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "pattern": "^SC[0-9]{3,}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "narrative_purpose": {
+            "type": "string"
+          },
+          "emotional_arc": {
+            "type": "string"
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "shot_id"
+              ],
+              "properties": {
+                "shot_id": {
+                  "type": "string",
+                  "pattern": "^SH[0-9]{3,}$"
+                },
+                "shot_type": {
+                  "type": "string"
+                },
+                "duration_sec": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "summary": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

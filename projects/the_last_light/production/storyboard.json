@@ -1,0 +1,53 @@
+{
+  "projectId": "the_last_light",
+  "scenes": [
+    {
+      "scene_id": "SC001",
+      "title": "Shot A — Establishing Rooftop",
+      "shots": [
+        {
+          "shot_id": "SH001",
+          "shot_type": "wide",
+          "duration_sec": 4,
+          "summary": "Wide skyline and rooftop reveal"
+        }
+      ]
+    },
+    {
+      "scene_id": "SC002",
+      "title": "Shot B — Cinematic Approach",
+      "shots": [
+        {
+          "shot_id": "SH001",
+          "shot_type": "medium",
+          "duration_sec": 5.5,
+          "summary": "Slow dolly with multi-plane parallax and wind"
+        }
+      ]
+    },
+    {
+      "scene_id": "SC003",
+      "title": "Shot C — Emotional Close-Up",
+      "shots": [
+        {
+          "shot_id": "SH001",
+          "shot_type": "close_up",
+          "duration_sec": 4.5,
+          "summary": "Shallow-DOF emotional close-up with warm rim light"
+        }
+      ]
+    },
+    {
+      "scene_id": "SC004",
+      "title": "Shot D — Final Composition",
+      "shots": [
+        {
+          "shot_id": "SH001",
+          "shot_type": "close_up",
+          "duration_sec": 2.5,
+          "summary": "Hold final light composition and cinematic fade out"
+        }
+      ]
+    }
+  ]
+}

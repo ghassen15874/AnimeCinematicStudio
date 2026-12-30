@@ -1,0 +1,300 @@
+{
+  "isolated": true,
+  "scene_id": "SC003",
+  "title": "Shot C — Emotional Close-Up",
+  "duration_sec": 4.5,
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "shots": [
+    {
+      "shot_id": "SH001",
+      "scene_id": "SC003",
+      "start_sec": 0,
+      "duration_sec": 4.5,
+      "shot_type": "close_up",
+      "camera_angle": "eye_level",
+      "camera_movement": "slow_zoom_in",
+      "composition": {
+        "framing": "emotional_closeup_golden_rim"
+      },
+      "camera": {
+        "initial": {
+          "focalLength": 85,
+          "fovDeg": 25,
+          "focusDistance": 85,
+          "aperture": 1.8,
+          "panX": -12,
+          "panY": 0,
+          "dollyZ": 0,
+          "zoom": 1
+        },
+        "keyframes": [
+          {
+            "t": 0,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": -12,
+              "panY": 4,
+              "zoom": 1,
+              "focusDistance": 85
+            }
+          },
+          {
+            "t": 4.5,
+            "easing": "ease_in_out",
+            "value": {
+              "panX": 6,
+              "panY": -6,
+              "zoom": 1.09,
+              "focusDistance": 85
+            }
+          }
+        ]
+      },
+      "character_positioning": [
+        {
+          "layerId": "renji_close_scarf",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_CLOSE_SCARF",
+          "file_path": "assets/characters/protagonist_closeup_scarf.png",
+          "zIndex": 44,
+          "depthZ": 0.1,
+          "x": 0,
+          "y": 12,
+          "boxWidth": 1280,
+          "boxHeight": 720,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 14,
+                "rotationDeg": -0.3,
+                "scaleX": 0.99
+              }
+            },
+            {
+              "t": 1.2,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 10,
+                "rotationDeg": 0.5,
+                "scaleX": 1.03
+              }
+            },
+            {
+              "t": 2.4,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 13,
+                "rotationDeg": -0.2,
+                "scaleX": 0.99
+              }
+            },
+            {
+              "t": 3.6,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 10,
+                "rotationDeg": 0.4,
+                "scaleX": 1.025
+              }
+            },
+            {
+              "t": 4.5,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 12,
+                "rotationDeg": -0.1,
+                "scaleX": 1
+              }
+            }
+          ]
+        },
+        {
+          "layerId": "renji_close_body",
+          "character_id": "CHAR_RENJI",
+          "asset_id": "AST_CHAR_CLOSE_BODY",
+          "file_path": "assets/characters/protagonist_closeup_body.png",
+          "zIndex": 45,
+          "depthZ": 0,
+          "x": 0,
+          "y": 12,
+          "boxWidth": 1280,
+          "boxHeight": 720,
+          "fit": "contain",
+          "keyframes": [
+            {
+              "t": 0,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 14,
+                "rotationDeg": -0.15
+              }
+            },
+            {
+              "t": 2.2,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 10,
+                "rotationDeg": 0.25
+              }
+            },
+            {
+              "t": 4.5,
+              "easing": "ease_in_out",
+              "value": {
+                "y": 12,
+                "rotationDeg": -0.1
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": {
+        "key": "last_light_golden",
+        "rimColor": "rgba(255, 208, 138, 0.28)",
+        "rimBlurPx": 2
+      },
+      "atmosphere": {
+        "atmospheric_fog": {
+          "enabled": true,
+          "density": 0.18
+        },
+        "light_rays": {
+          "enabled": true,
+          "intensity": 0.36
+        },
+        "rain": {
+          "enabled": true,
+          "count": 65
+        },
+        "floating_dust": {
+          "enabled": true,
+          "count": 55
+        },
+        "bloom_prep": {
+          "enabled": true,
+          "threshold": 0.68,
+          "strength": 0.48
+        },
+        "color_grading": {
+          "enabled": true,
+          "preset": "warm_dusk",
+          "contrast": 1.05,
+          "brightness": 1.01
+        }
+      },
+      "animation": {
+        "wind": true,
+        "scarf_flutter": true
+      },
+      "transition": {
+        "type": "cross_dissolve",
+        "duration_sec": 0.5
+      },
+      "audio": {
+        "tracks": [
+          "AST_AUD_RAIN",
+          "AST_AUD_WIND",
+          "AST_AUD_MUSIC",
+          "AST_AUD_SFX"
+        ]
+      },
+      "emotional_purpose": "Intimate portrait focusing on Renji eyes catching final twilight gleam while skyline blurs cleanly",
+      "asset_refs": [
+        "AST_BG_SKYLINE",
+        "AST_CHAR_CLOSE_BODY",
+        "AST_CHAR_CLOSE_SCARF",
+        "AST_FX_RAIN_FAR",
+        "AST_FX_RAIN_MID",
+        "AST_AUD_RAIN",
+        "AST_AUD_WIND",
+        "AST_AUD_MUSIC",
+        "AST_AUD_SFX"
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg_skyline_cu",
+      "type": "background_plate",
+      "assetId": "AST_BG_SKYLINE",
+      "filePath": "assets/environments/skyline_bluehour.png",
+      "zIndex": 5,
+      "depthZ": -32,
+      "y": 10,
+      "boxWidth": 2100,
+      "boxHeight": 1180,
+      "fit": "cover"
+    },
+    {
+      "id": "fx_rain_far_cu",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_FAR",
+      "filePath": "assets/effects/rain_far_depth.png",
+      "zIndex": 18,
+      "depthZ": -18,
+      "opacity": 0.32,
+      "boxWidth": 1900,
+      "boxHeight": 2200,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -260,
+            "x": 25
+          }
+        },
+        {
+          "t": 4.5,
+          "easing": "linear",
+          "value": {
+            "y": 260,
+            "x": -35
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_rain_mid_cu",
+      "type": "overlay",
+      "assetId": "AST_FX_RAIN_MID",
+      "filePath": "assets/effects/rain_mid_depth.png",
+      "zIndex": 62,
+      "depthZ": 6,
+      "opacity": 0.35,
+      "boxWidth": 1500,
+      "boxHeight": 1680,
+      "fit": "cover",
+      "keyframes": [
+        {
+          "t": 0,
+          "easing": "linear",
+          "value": {
+            "y": -220,
+            "x": 25
+          }
+        },
+        {
+          "t": 4.5,
+          "easing": "linear",
+          "value": {
+            "y": 240,
+            "x": -35
+          }
+        }
+      ]
+    }
+  ],
+  "camera": {},
+  "lighting": {},
+  "effects": {
+    "seed": 303
+  },
+  "audio": {}
+}

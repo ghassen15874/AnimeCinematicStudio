@@ -1,0 +1,138 @@
+{
+  "$id": "script.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "title",
+    "logline",
+    "characters",
+    "environments",
+    "beats"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "logline": {
+      "type": "string",
+      "minLength": 1
+    },
+    "acts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "character_id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "pattern": "^CHAR_[A-Z0-9_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "protagonist",
+              "antagonist",
+              "supporting",
+              "background"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "environments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environment_id",
+          "name",
+          "time_of_day",
+          "weather"
+        ],
+        "properties": {
+          "environment_id": {
+            "type": "string",
+            "pattern": "^ENV_[A-Z0-9_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time_of_day": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weather": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "important_objects": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "beat_id",
+          "scene_id",
+          "summary",
+          "emotional_state"
+        ],
+        "properties": {
+          "beat_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{2,32}$"
+          },
+          "scene_id": {
+            "type": "string",
+            "pattern": "^SC[0-9]{3,}$"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "emotional_state": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

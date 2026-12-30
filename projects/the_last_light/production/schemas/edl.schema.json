@@ -1,0 +1,64 @@
+{
+  "$id": "edl.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edlId",
+    "projectId",
+    "fps",
+    "clips"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string"
+    },
+    "edlId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{2,64}$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+    },
+    "fps": {
+      "type": "integer",
+      "enum": [
+        24,
+        30,
+        60
+      ]
+    },
+    "totalFrames": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalDurationSec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "sceneOrder": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^SC[0-9]{3,}$"
+      }
+    },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "audio": {
+      "type": "object"
+    }
+  }
+}

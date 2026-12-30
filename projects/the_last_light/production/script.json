@@ -1,0 +1,47 @@
+{
+  "projectId": "the_last_light",
+  "title": "THE LAST LIGHT",
+  "logline": "Standing high above a rain-washed Japanese metropolis at blue hour, Renji watches the final golden seam of sunset break across receding storm clouds.",
+  "characters": [
+    {
+      "character_id": "CHAR_RENJI",
+      "name": "Renji",
+      "role": "protagonist",
+      "description": "Reflective youth in dark coat and ice-grey scarf"
+    }
+  ],
+  "environments": [
+    {
+      "environment_id": "ENV_ROOFTOP_DUSK",
+      "name": "Rooftop After Rain",
+      "time_of_day": "Blue-hour dusk",
+      "weather": "Light drizzle & wind"
+    }
+  ],
+  "beats": [
+    {
+      "beat_id": "B01",
+      "scene_id": "SC001",
+      "summary": "Establishing wide skyline & rain-soaked rooftop reveal",
+      "emotional_state": "solitude"
+    },
+    {
+      "beat_id": "B02",
+      "scene_id": "SC002",
+      "summary": "Slow dolly approach through multi-plane depth as wind lifts Renji coat and scarf",
+      "emotional_state": "anticipation"
+    },
+    {
+      "beat_id": "B03",
+      "scene_id": "SC003",
+      "summary": "Emotional close-up illuminated by warm twilight rim light and bokeh city",
+      "emotional_state": "quiet_hope"
+    },
+    {
+      "beat_id": "B04",
+      "scene_id": "SC004",
+      "summary": "Final lingering composition fading slowly into twilight black",
+      "emotional_state": "resolution"
+    }
+  ]
+}

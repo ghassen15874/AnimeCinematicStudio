@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Temporary / Intermediate Render Frames & Scratch Previews
+renders/
+**/renders/
+output/
+**/output/
+previews/
+**/previews/
+tmp/
+.tmp/
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+__pycache__/
+*.pyc

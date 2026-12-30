@@ -1,0 +1,471 @@
+{
+  "projectId": "the_last_light",
+  "version": "1.0.0",
+  "updatedAt": "2026-12-30T19:17:04.080Z",
+  "assets": [
+    {
+      "asset_id": "AST_BG_SKYLINE",
+      "asset_name": "Blue-Hour City Skyline",
+      "category": "environments",
+      "file_path": "assets/environments/skyline_bluehour.png",
+      "sha256": "05533ea23601ea04ec34905d4f3344b7008e043634c1704eca23bdce36df36f0",
+      "byte_size": 1554660,
+      "source": "nano_banana_gen",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "opaque",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": "ENV_ROOFTOP_DUSK",
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_ENV_ROOFTOP",
+      "asset_name": "Rain-Wet Rooftop Terrace",
+      "category": "environments",
+      "file_path": "assets/environments/rooftop_terrace.png",
+      "sha256": "fa4106d20f38ff914844019c4154e73117534972fa4352bed47171d808812196",
+      "byte_size": 709591,
+      "source": "nano_banana_gen_matted",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": "ENV_ROOFTOP_DUSK",
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_FG_RAILING",
+      "asset_name": "Foreground Rooftop Railing",
+      "category": "foregrounds",
+      "file_path": "assets/foregrounds/fg_railing.png",
+      "sha256": "c96d247c23187a905e05aaa6c495a20e2298dfa05c373a5f4829b74f277652c4",
+      "byte_size": 187557,
+      "source": "nano_banana_gen_matted",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_CHAR_STAND_BODY",
+      "asset_name": "Renji Standing Body",
+      "category": "characters",
+      "file_path": "assets/characters/protagonist_stand_body.png",
+      "sha256": "b494c445c8f80610c665a3822eb5b1da6a8e877b350de6eb6c997185aa848935",
+      "byte_size": 561602,
+      "source": "nano_banana_gen_layered",
+      "resolution": {
+        "width": 864,
+        "height": 1152
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": "CHAR_RENJI",
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_CHAR_STAND_SCARF",
+      "asset_name": "Renji Standing Scarf Flutter",
+      "category": "characters",
+      "file_path": "assets/characters/protagonist_stand_scarf.png",
+      "sha256": "02bb076bebcf17f588d8e47af9febf7467560bb5bba07039c6a3e35345d2972c",
+      "byte_size": 40732,
+      "source": "nano_banana_gen_layered",
+      "resolution": {
+        "width": 864,
+        "height": 1152
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": "CHAR_RENJI",
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_CHAR_CLOSE_BODY",
+      "asset_name": "Renji Close-Up Portrait",
+      "category": "characters",
+      "file_path": "assets/characters/protagonist_closeup_body.png",
+      "sha256": "2a93031110c708fd3b7770f8a19f4000a3001cd047cb9032e4a8b4175d8b8c1c",
+      "byte_size": 527624,
+      "source": "nano_banana_gen_layered",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC003"
+      ],
+      "shot_references": [
+        "SC003:SH001"
+      ],
+      "character_reference": "CHAR_RENJI",
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_CHAR_CLOSE_SCARF",
+      "asset_name": "Renji Close-Up Scarf Flutter",
+      "category": "characters",
+      "file_path": "assets/characters/protagonist_closeup_scarf.png",
+      "sha256": "b74a4c784590df7529247cf0207d16b22deee5d19e773f1793539d491236a74f",
+      "byte_size": 51595,
+      "source": "nano_banana_gen_layered",
+      "resolution": {
+        "width": 1344,
+        "height": 756
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC003"
+      ],
+      "shot_references": [
+        "SC003:SH001"
+      ],
+      "character_reference": "CHAR_RENJI",
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_FX_RAIN_FAR",
+      "asset_name": "Far Depth Rain Streaks",
+      "category": "effects",
+      "file_path": "assets/effects/rain_far_depth.png",
+      "sha256": "257356b821f1b2df4cc190326382412e825d6b87f0d0939d35090df6c90ae45c",
+      "byte_size": 58262,
+      "source": "procedural_rgba_fx",
+      "resolution": {
+        "width": 1920,
+        "height": 2160
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_FX_RAIN_MID",
+      "asset_name": "Mid Depth Rain Streaks",
+      "category": "effects",
+      "file_path": "assets/effects/rain_mid_depth.png",
+      "sha256": "e55361c92f95991540a28c678d469b79ab989b84b2fdbe1e4385b079d3fbcbb6",
+      "byte_size": 53689,
+      "source": "procedural_rgba_fx",
+      "resolution": {
+        "width": 1920,
+        "height": 2160
+      },
+      "format": "png",
+      "transparency": {
+        "hasAlpha": true,
+        "mode": "rgba",
+        "inspected": true,
+        "variableAlphaDetected": true
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_AUD_RAIN",
+      "asset_name": "Rain Ambience 48kHz",
+      "category": "audio",
+      "file_path": "assets/audio/rain_ambience_48k.wav",
+      "sha256": "56012c997bb508029a5d623c30e1192fcb2055b9e817769fd2c68cc8f8710670",
+      "byte_size": 2880044,
+      "source": "dsp_synth_48k",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "format": "wav",
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "audio": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "bitsPerSample": 16,
+        "durationSec": 15
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_AUD_WIND",
+      "asset_name": "Wind Gusts 48kHz",
+      "category": "audio",
+      "file_path": "assets/audio/wind_ambience_48k.wav",
+      "sha256": "74d14e79694cdb1f6dee0005df3fa4b39b5435b81af906e2aa1798cb71607829",
+      "byte_size": 2880044,
+      "source": "dsp_synth_48k",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "format": "wav",
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "audio": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "bitsPerSample": 16,
+        "durationSec": 15
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_AUD_MUSIC",
+      "asset_name": "Original Twilight Score 48kHz",
+      "category": "audio",
+      "file_path": "assets/audio/music_score_48k.wav",
+      "sha256": "6c1379a28b46a58656b487f9ea8b6ff7f7021438665bb8903ee817172ea09f1b",
+      "byte_size": 2880044,
+      "source": "dsp_synth_48k",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "format": "wav",
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "audio": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "bitsPerSample": 16,
+        "durationSec": 15
+      },
+      "scene_references": [
+        "SC001",
+        "SC002",
+        "SC003",
+        "SC004"
+      ],
+      "shot_references": [
+        "SC001:SH001",
+        "SC002:SH001",
+        "SC003:SH001",
+        "SC004:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    },
+    {
+      "asset_id": "AST_AUD_SFX",
+      "asset_name": "Transition Swells 48kHz",
+      "category": "audio",
+      "file_path": "assets/audio/transition_swells_48k.wav",
+      "sha256": "e7610f670eb269da90705b265f7e7439bab406955b8c8241d13a30ed13586e98",
+      "byte_size": 2880044,
+      "source": "dsp_synth_48k",
+      "resolution": {
+        "width": 0,
+        "height": 0
+      },
+      "format": "wav",
+      "transparency": {
+        "hasAlpha": false,
+        "mode": "audio_none",
+        "inspected": true,
+        "variableAlphaDetected": null
+      },
+      "audio": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "bitsPerSample": 16,
+        "durationSec": 15
+      },
+      "scene_references": [
+        "SC002",
+        "SC003"
+      ],
+      "shot_references": [
+        "SC002:SH001",
+        "SC003:SH001"
+      ],
+      "character_reference": null,
+      "environment_reference": null,
+      "approval_status": "approved",
+      "production_notes": ""
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "schema": "edl_timeline/v1",
+  "edlId": "EDL_THE_LAST_LIGHT",
+  "projectId": "the_last_light",
+  "fps": 24,
+  "totalFrames": 360,
+  "totalDurationSec": 15,
+  "sceneOrder": [
+    "SC001",
+    "SC002",
+    "SC003",
+    "SC004"
+  ],
+  "clips": [
+    {
+      "index": 0,
+      "clipId": "CLIP_SHOT_A",
+      "sceneId": "SC001",
+      "shotId": "SH001",
+      "inFrame": 0,
+      "outFrame": 96,
+      "clipFrames": 96,
+      "timelineStartFrame": 0,
+      "timelineEndFrame": 96,
+      "timelineStartSec": 0,
+      "timelineEndSec": 4,
+      "transitionIn": {
+        "type": "fade_from_black",
+        "durationFrames": 8,
+        "params": {}
+      },
+      "transitionOut": {
+        "type": "hard_cut",
+        "durationFrames": 0,
+        "params": {}
+      },
+      "metadata": {}
+    },
+    {
+      "index": 1,
+      "clipId": "CLIP_SHOT_B",
+      "sceneId": "SC002",
+      "shotId": "SH001",
+      "inFrame": 0,
+      "outFrame": 132,
+      "clipFrames": 132,
+      "timelineStartFrame": 84,
+      "timelineEndFrame": 216,
+      "timelineStartSec": 3.5,
+      "timelineEndSec": 9,
+      "transitionIn": {
+        "type": "cross_dissolve",
+        "durationFrames": 12,
+        "params": {}
+      },
+      "transitionOut": {
+        "type": "hard_cut",
+        "durationFrames": 0,
+        "params": {}
+      },
+      "metadata": {}
+    },
+    {
+      "index": 2,
+      "clipId": "CLIP_SHOT_C",
+      "sceneId": "SC003",
+      "shotId": "SH001",
+      "inFrame": 0,
+      "outFrame": 108,
+      "clipFrames": 108,
+      "timelineStartFrame": 204,
+      "timelineEndFrame": 312,
+      "timelineStartSec": 8.5,
+      "timelineEndSec": 13,
+      "transitionIn": {
+        "type": "cross_dissolve",
+        "durationFrames": 12,
+        "params": {}
+      },
+      "transitionOut": {
+        "type": "hard_cut",
+        "durationFrames": 0,
+        "params": {}
+      },
+      "metadata": {}
+    },
+    {
+      "index": 3,
+      "clipId": "CLIP_SHOT_D",
+      "sceneId": "SC004",
+      "shotId": "SH001",
+      "inFrame": 0,
+      "outFrame": 58,
+      "clipFrames": 58,
+      "timelineStartFrame": 302,
+      "timelineEndFrame": 360,
+      "timelineStartSec": 12.583333333333334,
+      "timelineEndSec": 15,
+      "transitionIn": {
+        "type": "cross_dissolve",
+        "durationFrames": 10,
+        "params": {}
+      },
+      "transitionOut": {
+        "type": "fade_to_black",
+        "durationFrames": 16,
+        "params": {}
+      },
+      "metadata": {}
+    }
+  ],
+  "transitions": [
+    {
+      "transitionId": "TR_IN_CLIP_SHOT_A",
+      "kind": "fade_in",
+      "type": "fade_from_black",
+      "fromClipId": null,
+      "toClipId": "CLIP_SHOT_A",
+      "startFrame": 0,
+      "endFrame": 8,
+      "durationFrames": 8,
+      "params": {}
+    },
+    {
+      "transitionId": "TR_CLIP_SHOT_A_TO_CLIP_SHOT_B",
+      "kind": "overlap",
+      "type": "cross_dissolve",
+      "fromClipId": "CLIP_SHOT_A",
+      "toClipId": "CLIP_SHOT_B",
+      "startFrame": 84,
+      "endFrame": 96,
+      "durationFrames": 12,
+      "params": {}
+    },
+    {
+      "transitionId": "TR_CLIP_SHOT_B_TO_CLIP_SHOT_C",
+      "kind": "overlap",
+      "type": "cross_dissolve",
+      "fromClipId": "CLIP_SHOT_B",
+      "toClipId": "CLIP_SHOT_C",
+      "startFrame": 204,
+      "endFrame": 216,
+      "durationFrames": 12,
+      "params": {}
+    },
+    {
+      "transitionId": "TR_CLIP_SHOT_C_TO_CLIP_SHOT_D",
+      "kind": "overlap",
+      "type": "cross_dissolve",
+      "fromClipId": "CLIP_SHOT_C",
+      "toClipId": "CLIP_SHOT_D",
+      "startFrame": 302,
+      "endFrame": 312,
+      "durationFrames": 10,
+      "params": {}
+    },
+    {
+      "transitionId": "TR_OUT_CLIP_SHOT_D",
+      "kind": "fade_out",
+      "type": "fade_to_black",
+      "fromClipId": "CLIP_SHOT_D",
+      "toClipId": null,
+      "startFrame": 344,
+      "endFrame": 360,
+      "durationFrames": 16,
+      "params": {}
+    }
+  ],
+  "audio": {
+    "tracks": [
+      {
+        "trackId": "TR_RAIN",
+        "type": "ambience",
+        "order": 0,
+        "gain": 0.55,
+        "mute": false,
+        "solo": false,
+        "allowOverlap": true,
+        "clips": [
+          {
+            "clipId": "AUD_RAIN",
+            "filePath": "assets/audio/rain_ambience_48k.wav",
+            "startFrame": 0,
+            "durationFrames": 360,
+            "gain": 1,
+            "fadeInFrames": 12,
+            "fadeOutFrames": 24
+          }
+        ]
+      },
+      {
+        "trackId": "TR_WIND",
+        "type": "ambience",
+        "order": 1,
+        "gain": 0.65,
+        "mute": false,
+        "solo": false,
+        "allowOverlap": true,
+        "clips": [
+          {
+            "clipId": "AUD_WIND",
+            "filePath": "assets/audio/wind_ambience_48k.wav",
+            "startFrame": 0,
+            "durationFrames": 360,
+            "gain": 1,
+            "fadeInFrames": 16,
+            "fadeOutFrames": 24
+          }
+        ]
+      },
+      {
+        "trackId": "TR_MUSIC",
+        "type": "music",
+        "order": 2,
+        "gain": 0.85,
+        "mute": false,
+        "solo": false,
+        "allowOverlap": true,
+        "clips": [
+          {
+            "clipId": "AUD_MUSIC",
+            "filePath": "assets/audio/music_score_48k.wav",
+            "startFrame": 0,
+            "durationFrames": 360,
+            "gain": 1,
+            "fadeInFrames": 12,
+            "fadeOutFrames": 24
+          }
+        ]
+      },
+      {
+        "trackId": "TR_SFX",
+        "type": "sfx",
+        "order": 3,
+        "gain": 0.6,
+        "mute": false,
+        "solo": false,
+        "allowOverlap": true,
+        "clips": [
+          {
+            "clipId": "AUD_SWELL",
+            "filePath": "assets/audio/transition_swells_48k.wav",
+            "startFrame": 0,
+            "durationFrames": 360,
+            "gain": 1,
+            "fadeInFrames": 0,
+            "fadeOutFrames": 0
+          }
+        ]
+      }
+    ]
+  }
+}
