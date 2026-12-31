@@ -1,7 +1,7 @@
 {
   "schema": "character_validation_report/v1",
   "character_id": "CHAR_HARUTO",
-  "generatedAt": "2026-12-31T17:47:02.455Z",
+  "generatedAt": "2026-12-31T19:43:10.735Z",
   "valid": true,
   "completeForFullRigging": true,
   "counts": {
@@ -133,9 +133,9 @@
       "group": "parts",
       "id": "hips",
       "filePath": "parts/hips.png",
-      "width": 252,
-      "height": 198,
-      "sha256": "feb69f5d3f24ba5b7f715475a300120e4eb0d16c06a9b6653cc478eabee11ce5",
+      "width": 240,
+      "height": 154,
+      "sha256": "01a580022cbab282a251c5690f6f5d6e4f263a6b7bbde4ca239260d393e0733a",
       "haloFringeRatio": 0,
       "paletteMatchRatio": 1
     },
@@ -143,9 +143,9 @@
       "group": "parts",
       "id": "upper_leg_r",
       "filePath": "parts/upper_leg_r.png",
-      "width": 123,
-      "height": 325,
-      "sha256": "0f9e5ae0acef2189508639413214869a7268aff25b3fe1411ee7e86bd6c0babd",
+      "width": 119,
+      "height": 321,
+      "sha256": "0cbfe4117e02a788b3986d143623a71fd0c68bf1c88567f7343752399df2e6d0",
       "haloFringeRatio": 0,
       "paletteMatchRatio": 1
     },
@@ -153,9 +153,9 @@
       "group": "parts",
       "id": "upper_leg_l",
       "filePath": "parts/upper_leg_l.png",
-      "width": 123,
-      "height": 325,
-      "sha256": "578e874e8df29e2bf04d2beb51569b46ff8151e1150fa62ec49063e969d60c7d",
+      "width": 119,
+      "height": 321,
+      "sha256": "03c36b4b8fc6d5b65dfef0650eafb98c7448996a5b98cdfe795d82d4fa83e3a1",
       "haloFringeRatio": 0,
       "paletteMatchRatio": 1
     },
@@ -183,9 +183,9 @@
       "group": "parts",
       "id": "lower_leg_r",
       "filePath": "parts/lower_leg_r.png",
-      "width": 105,
-      "height": 316,
-      "sha256": "8e8cbc0165c8114995ea20ba4161fbab2a808782d33e809d8f2ba9a24836b5c7",
+      "width": 101,
+      "height": 312,
+      "sha256": "acc192aabce7cf8fcb76647cb68f9a00d7788b9f8f155019fcc73967ff82e643",
       "haloFringeRatio": 0,
       "paletteMatchRatio": 1
     },
@@ -193,9 +193,9 @@
       "group": "parts",
       "id": "lower_leg_l",
       "filePath": "parts/lower_leg_l.png",
-      "width": 104,
-      "height": 316,
-      "sha256": "c782724b94faa0510de63c0000c099dfd3538cc6a8169fe5d81677e8b278e29a",
+      "width": 100,
+      "height": 312,
+      "sha256": "88481666657ddb5a41a74e618d57adbb9f7148369966339a5a5f00acc19c682a",
       "haloFringeRatio": 0,
       "paletteMatchRatio": 1
     },
@@ -203,21 +203,21 @@
       "group": "parts",
       "id": "foot_r",
       "filePath": "parts/foot_r.png",
-      "width": 137,
-      "height": 139,
-      "sha256": "acbe9c4e6f3a87ce0070a91dd3c065b042f591cf5064958d536b321aa53ff5ed",
+      "width": 133,
+      "height": 135,
+      "sha256": "a3923336792d9e916966863ceccea8bc870a0caded49ddbd19de472256acc320",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8214
+      "paletteMatchRatio": 0.8404
     },
     {
       "group": "parts",
       "id": "foot_l",
       "filePath": "parts/foot_l.png",
-      "width": 136,
-      "height": 139,
-      "sha256": "fd4279329e6e4afc5c639757f6966901c0841ced9cb0ac5663809c15a0931db8",
+      "width": 132,
+      "height": 135,
+      "sha256": "861dc55a343eeec81bee5b4eaa2de4493676dcab603163416a82ecbb7ecdf132",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8206
+      "paletteMatchRatio": 0.8537
     },
     {
       "group": "parts",
@@ -243,81 +243,81 @@
       "group": "parts",
       "id": "hair_back",
       "filePath": "parts/hair_back.png",
-      "width": 223,
-      "height": 243,
-      "sha256": "b6e326c62ba8c6891215d1e6969d567bea0df17073a1fcf1b08c9dd8c3aabaee",
+      "width": 219,
+      "height": 239,
+      "sha256": "282a1271179ca6b35cce990605437fc963c350b4d9ecd4b203c31c382161099d",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.9671
+      "paletteMatchRatio": 0.9632
     },
     {
       "group": "parts",
       "id": "torso",
       "filePath": "parts/torso.png",
-      "width": 226,
-      "height": 314,
-      "sha256": "c459ef64d60c1b2e80ff5900ca58f170b8004097eac553efb1f99a9558eb3a9e",
+      "width": 222,
+      "height": 310,
+      "sha256": "8bbf2845e252f31f0f638d8d9248315cdb08522a1781aab8f7723f8f196f52e1",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.9726
+      "paletteMatchRatio": 0.9913
     },
     {
       "group": "parts",
       "id": "upper_arm_l",
       "filePath": "parts/upper_arm_l.png",
-      "width": 122,
-      "height": 264,
-      "sha256": "b78684b3de29ec67cad61f98526e382a3ff266209c3822a6ca2dc9839246d7dc",
+      "width": 118,
+      "height": 260,
+      "sha256": "f050c1a20ab582903ae5abcba90bbf7748983b10bd5fd41c9458174b8bcdc0e1",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.9253
+      "paletteMatchRatio": 0.9449
     },
     {
       "group": "parts",
       "id": "upper_arm_r",
       "filePath": "parts/upper_arm_r.png",
-      "width": 121,
-      "height": 265,
-      "sha256": "aa6dfaa9ab28771cd298d548bd2306e15283067c0fe80e7e7986bd09b6e5dce7",
+      "width": 117,
+      "height": 261,
+      "sha256": "03d3b7e3ec402a1a4492959021befa0446216f3771133a283256cf73852bd876",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.9289
+      "paletteMatchRatio": 0.9394
     },
     {
       "group": "parts",
       "id": "lower_arm_l",
       "filePath": "parts/lower_arm_l.png",
-      "width": 78,
-      "height": 296,
-      "sha256": "654a3762deacb8cac3acdfdf2eff12cebe4e3ff212aa8b58f9544bfacab3166d",
+      "width": 74,
+      "height": 292,
+      "sha256": "e7297ead45fce29118dcb871abfc4d998212f7271bafa0e697290f60a543d86f",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8776
+      "paletteMatchRatio": 0.8836
     },
     {
       "group": "parts",
       "id": "lower_arm_r",
       "filePath": "parts/lower_arm_r.png",
-      "width": 78,
-      "height": 296,
-      "sha256": "ff9f226dac7429b9ec8202314659e65fbaf6fbcba32b638a48aa7eae0793077b",
+      "width": 74,
+      "height": 292,
+      "sha256": "84c7b10c1598d3836bbac7174f74701501895e4ea9e8bb55288821c438b02429",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8998
+      "paletteMatchRatio": 0.9198
     },
     {
       "group": "parts",
       "id": "hand_r",
       "filePath": "parts/hand_r.png",
-      "width": 146,
-      "height": 214,
-      "sha256": "7599f61d9092f7476f5c5101825307df2a8197cb1fa02c142cca2747ac6eabbd",
+      "width": 61,
+      "height": 154,
+      "sha256": "1ec403e49238c426d471d5cb51442324b8ac896ed1716b59f5385b4b7cc18b93",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8821
+      "paletteMatchRatio": 0.694
     },
     {
       "group": "parts",
       "id": "hand_l",
       "filePath": "parts/hand_l.png",
-      "width": 146,
-      "height": 214,
-      "sha256": "4c0496d2f153c49fd01ed091d45b8f705367cbb0a4dd73530197f2a13afe7939",
+      "width": 61,
+      "height": 154,
+      "sha256": "db233df95532a7c7a95bca831ba86412573c3e9ec4efd481bdd4db9eeab74278",
       "haloFringeRatio": 0,
-      "paletteMatchRatio": 0.8784
+      "paletteMatchRatio": 0.6921
     },
     {
       "group": "poses",

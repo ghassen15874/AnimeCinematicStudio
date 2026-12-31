@@ -1,7 +1,7 @@
 {
   "atlasAssetId": "AST_CHAR_HARUTO_PARTS_UPPER_ATLAS",
   "imageWidth": 1024,
-  "imageHeight": 569,
+  "imageHeight": 561,
   "pivot": {
     "x": 0.5,
     "y": 0.5
@@ -10,29 +10,29 @@
     "torso": {
       "x": 4,
       "y": 4,
-      "width": 226,
-      "height": 314,
+      "width": 222,
+      "height": 310,
       "pivotX": 0.5,
       "pivotY": 0.82
     },
     "lower_arm_l": {
-      "x": 234,
+      "x": 230,
       "y": 4,
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "pivotX": 0.5,
       "pivotY": 0.12
     },
     "lower_arm_r": {
-      "x": 316,
+      "x": 308,
       "y": 4,
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "pivotX": 0.5,
       "pivotY": 0.12
     },
     "head": {
-      "x": 398,
+      "x": 386,
       "y": 4,
       "width": 169,
       "height": 267,
@@ -40,52 +40,52 @@
       "pivotY": 0.88
     },
     "upper_arm_r": {
-      "x": 571,
+      "x": 559,
       "y": 4,
-      "width": 121,
-      "height": 265,
+      "width": 117,
+      "height": 261,
       "pivotX": 0.66,
       "pivotY": 0.16
     },
     "upper_arm_l": {
-      "x": 696,
+      "x": 680,
       "y": 4,
-      "width": 122,
-      "height": 264,
+      "width": 118,
+      "height": 260,
       "pivotX": 0.34,
       "pivotY": 0.16
     },
     "hair_back": {
       "x": 4,
-      "y": 322,
-      "width": 223,
-      "height": 243,
+      "y": 318,
+      "width": 219,
+      "height": 239,
       "pivotX": 0.5,
       "pivotY": 0.5
     },
     "hair_front": {
-      "x": 231,
-      "y": 322,
+      "x": 227,
+      "y": 318,
       "width": 219,
       "height": 234,
       "pivotX": 0.5,
       "pivotY": 0.55
     },
-    "hand_r": {
-      "x": 454,
-      "y": 322,
-      "width": 146,
-      "height": 214,
-      "pivotX": 0.5,
-      "pivotY": 0.16
-    },
     "hand_l": {
-      "x": 604,
-      "y": 322,
-      "width": 146,
-      "height": 214,
+      "x": 450,
+      "y": 318,
+      "width": 61,
+      "height": 154,
       "pivotX": 0.5,
-      "pivotY": 0.16
+      "pivotY": 0.14
+    },
+    "hand_r": {
+      "x": 515,
+      "y": 318,
+      "width": 61,
+      "height": 154,
+      "pivotX": 0.5,
+      "pivotY": 0.14
     }
   }
 }

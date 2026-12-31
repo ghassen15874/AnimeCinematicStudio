@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { loadProject, createProject, saveScriptAndStoryboard } from '../../engine/core/project-manager.js';
 import { loadScene, listRegisteredScenes } from '../../engine/core/scene-manager.js';
 import { atomicWriteJson } from '../../engine/core/fs-utils.js';
+import { CommandHistory } from '../../engine/core/command-history.js';
 import { browseAssets, auditAssets, approveAsset } from '../../engine/assets/asset-registry.js';
 import { getStorageStats } from '../../engine/assets/media-inspector.js';
 import {
@@ -97,6 +98,7 @@ export class StudioWorkspaceController {
     this._previewPngCache = new Map(); // Bounded LRU <= 48 preview frames
     this._gpuLock = Promise.resolve();
     this._transitionEngine = new TransitionEngine();
+    this.history = new CommandHistory({ maxDepth: 100 });
   }
 
   _emitEvent(type, payload) {
@@ -182,6 +184,7 @@ export class StudioWorkspaceController {
     const resolved = path.resolve(projectRoot);
     const loaded = loadProject(resolved);
     this.activeProjectRoot = resolved;
+    this.history.clear();
     this._clearPreviewCache();
     this._emitEvent('project_opened', { projectRoot: resolved, projectId: loaded.project.projectId });
     return loaded;
@@ -273,7 +276,8 @@ export class StudioWorkspaceController {
     if (!sceneId) throw new ValidationError('sceneId is required for X-sheet mutation');
     const handle = loadScene(this.activeProjectRoot, sceneId);
     const sceneFile = path.join(handle.dir, 'scene.json');
-    const nextScene = JSON.parse(fs.readFileSync(sceneFile, 'utf8'));
+    const prevScene = JSON.parse(fs.readFileSync(sceneFile, 'utf8'));
+    const nextScene = structuredClone(prevScene);
 
     let targetContainer = nextScene;
     if (payload.shotId) {
@@ -364,11 +368,18 @@ export class StudioWorkspaceController {
 
     compileXSheet(xs);
     validateDocument('scene', nextScene);
-    atomicWriteJson(sceneFile, nextScene);
-    this._clearPreviewCache();
-    this._previewSceneCacheId = null;
-    this._emitEvent('xsheet_updated', { sceneId, action });
-    return this.getSceneXSheet(sceneId);
+    const applySceneSnapshot = (docSnapshot) => {
+      atomicWriteJson(sceneFile, docSnapshot);
+      this._clearPreviewCache();
+      this._previewSceneCacheId = null;
+      this._emitEvent('xsheet_updated', { sceneId, action });
+      return this.getSceneXSheet(sceneId);
+    };
+    return this.history.execute({
+      label: `xsheet:${sceneId}:${action}`,
+      execute: () => applySceneSnapshot(nextScene),
+      undo: () => applySceneSnapshot(prevScene)
+    });
   }
 
   _getEdlFilePath() {
@@ -576,10 +587,19 @@ export class StudioWorkspaceController {
     if (saved.clips.length > 0) {
       validateDocument('edl', saved);
     }
-    atomicWriteJson(this._getEdlFilePath(), saved);
-    this._clearPreviewCache();
-    this._emitEvent('edl_updated', { totalFrames: saved.totalFrames, syncInfo: sync.validateSync() });
-    return { edl: saved, syncSummary: sync.validateSync() };
+    const edlPath = this._getEdlFilePath();
+    const applyEdlSnapshot = (docSnapshot) => {
+      atomicWriteJson(edlPath, docSnapshot);
+      const { sync: snapSync } = this._buildSynchronizedFromRaw(docSnapshot);
+      this._clearPreviewCache();
+      this._emitEvent('edl_updated', { totalFrames: docSnapshot.totalFrames, syncInfo: snapSync.validateSync() });
+      return { edl: docSnapshot, syncSummary: snapSync.validateSync() };
+    };
+    return this.history.execute({
+      label: `edl:${action}`,
+      execute: () => applyEdlSnapshot(saved),
+      undo: () => applyEdlSnapshot(raw)
+    });
   }
 
   _clearPreviewCache() {
@@ -946,6 +966,18 @@ export async function startStudioServer(options = {}) {
       if (pathname === '/api/xsheet/mutate' && req.method === 'POST') {
         const body = await readJsonBody(req);
         return sendJson(res, 200, controller.mutateSceneXSheet(body));
+      }
+
+      if (pathname === '/api/history/status' && req.method === 'GET') {
+        return sendJson(res, 200, controller.history.getSummary());
+      }
+
+      if (pathname === '/api/history/undo' && req.method === 'POST') {
+        return sendJson(res, 200, { ...controller.history.undo(), summary: controller.history.getSummary() });
+      }
+
+      if (pathname === '/api/history/redo' && req.method === 'POST') {
+        return sendJson(res, 200, { ...controller.history.redo(), summary: controller.history.getSummary() });
       }
 
       if (pathname === '/api/preview/frame' && req.method === 'GET') {

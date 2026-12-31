@@ -1,6 +1,7 @@
 import { createKeyframesTrack, quantizeFrameCadence, timeToFrame } from '../timeline/timeline.js';
 import { compileCelClip } from '../animation/cel-sheet.js';
 import { sanitizeSvgCelMarkup } from '../animation/svg-cel.js';
+import { compileCharacterRig2D, renderCharacterRig2DToCanvas2D } from '../rigging/hybrid-cel-rig.js';
 import { deepFreeze } from '../core/freeze.js';
 import { AssetError, ValidationError } from '../core/errors.js';
 
@@ -42,6 +43,7 @@ const TYPE_TO_DEFAULT_STAGE = {
   distant_environment: 'distant_environment',
   midground_element: 'midground',
   character_art: 'characters',
+  character_rig_2d: 'characters',
   cel_sequence: 'characters',
   svg_cel: 'characters',
   prop: 'characters',
@@ -251,6 +253,10 @@ export class Compositor2D {
     }
 
     const compiledCelClip = layerSpec.celClip ? compileCelClip(layerSpec.celClip) : null;
+    const compiledRig = layerSpec.rigSpec ? compileCharacterRig2D({
+      ...layerSpec.rigSpec,
+      ...(compiledCelClip ? { hybridCelClip: compiledCelClip } : {})
+    }) : null;
     const rawSvgMarkup = layerSpec.svgContent || compiledCelClip?.svgContent || null;
     let sanitizedSvg = null;
     if (rawSvgMarkup) {
@@ -268,19 +274,22 @@ export class Compositor2D {
       characterId: layerSpec.characterId || null,
       clipId: compiledCelClip?.clipId || layerSpec.clipId || null,
       celClip: compiledCelClip,
+      compiledRig,
       svgContent: sanitizedSvg,
       svgGroupId: layerSpec.svgGroupId || null,
       renderQuality: layerSpec.renderQuality || 'high',
       zIndex: compiledCelClip?.layerOrder ?? (layerSpec.zIndex ?? 0),
       depthZ: layerSpec.depthZ ?? 0,
       parallaxFactor: layerSpec.parallaxFactor ?? 1,
-      visible: compiledCelClip ? compiledCelClip.visible : (layerSpec.visible ?? true),
+      visible: (type === 'character_rig_2d')
+        ? (layerSpec.visible ?? true)
+        : (compiledCelClip ? compiledCelClip.visible : (layerSpec.visible ?? true)),
       blendMode,
       fit,
       exposureCadence,
       spriteAtlas: normalizedAtlas,
-      boxWidth: layerSpec.boxWidth ?? null,
-      boxHeight: layerSpec.boxHeight ?? null,
+      boxWidth: layerSpec.boxWidth ?? compiledRig?.boundsWidth ?? null,
+      boxHeight: layerSpec.boxHeight ?? compiledRig?.boundsHeight ?? null,
       anchorX: layerSpec.anchorX ?? 0.5,
       anchorY: layerSpec.anchorY ?? 0.5,
       flipX: Boolean(layerSpec.flipX),
@@ -295,7 +304,8 @@ export class Compositor2D {
         expression: layerSpec.expression || 'default',
         pose: layerSpec.pose || 'idle',
         spriteFrame: initialSpriteFrame,
-        atlasRect: initialAtlasRect
+        atlasRect: initialAtlasRect,
+        ...(layerSpec.rigPose ? { rigPose: structuredClone(layerSpec.rigPose) } : {})
       }
     };
 
@@ -371,8 +381,22 @@ export class Compositor2D {
         }
       }
 
-      const clampedOpacity = celActive ? Math.max(0, Math.min(1, state.opacity * celOpacityMul)) : 0;
-      const hidden = !layer.visible || !celActive || clampedOpacity <= 0;
+      let rigEval = null;
+      if (layer.compiledRig) {
+        const rigOverrides = {
+          ...(state.rigPose || {}),
+          poseName: (state.pose && state.pose !== 'idle') ? state.pose : state.rigPose?.poseName
+        };
+        if (celEval) {
+          rigOverrides.hybridEval = celEval;
+        }
+        rigEval = layer.compiledRig.evaluateAtFrame(qFrame, rigOverrides);
+      }
+
+      const clampedOpacity = (layer.type === 'character_rig_2d' ? true : celActive)
+        ? Math.max(0, Math.min(1, state.opacity * celOpacityMul))
+        : 0;
+      const hidden = !layer.visible || (!layer.compiledRig && !celActive) || clampedOpacity <= 0;
 
       const resolvedRect = resolveAtlasFrameRect(
         layer.spriteAtlas,
@@ -398,10 +422,12 @@ export class Compositor2D {
         characterId: layer.characterId,
         clipId: layer.clipId,
         celActive,
-        drawingId: celEval?.drawingId || null,
-        celId: celEval?.celId || null,
-        exposureIndex: celEval?.exposureIndex ?? null,
+        drawingId: rigEval?.drawingId || celEval?.drawingId || null,
+        celId: rigEval?.celId || celEval?.celId || null,
+        exposureIndex: rigEval?.exposureIndex ?? celEval?.exposureIndex ?? null,
         celIsHold: celEval?.isHold ?? false,
+        rigId: layer.compiledRig?.rigId || null,
+        rigEvaluation: rigEval,
         svgContent: layer.svgContent || null,
         svgGroupId: activeSvgGroupId,
         renderQuality: layer.renderQuality || 'high',
@@ -480,7 +506,12 @@ export class Compositor2D {
       }
 
       const assetKey = layer.assetId || layer.filePath || layer.src;
-      if (assetKey) {
+      if (layer.type === 'character_rig_2d' && layer.rigEvaluation) {
+        ctx.save();
+        ctx.translate(-boxW * layer.anchorX, -boxH * layer.anchorY);
+        renderCharacterRig2DToCanvas2D(ctx, layer.rigEvaluation, imageMap, { boxWidth: boxW, boxHeight: boxH });
+        ctx.restore();
+      } else if (assetKey) {
         const img = (layer.assetId && imageMap.get(layer.assetId))
           || (layer.filePath && imageMap.get(layer.filePath))
           || (layer.src && imageMap.get(layer.src));
@@ -535,4 +566,92 @@ export class Compositor2D {
 
     ctx.restore();
   }
+}
+
+/**
+ * Extract a renderer-agnostic intermediate DrawList from evaluated 2D/2.5D layers.
+ * Separates scene/rig evaluation cleanly from concrete Canvas2D / WebGL backend rasterization.
+ */
+export function buildLayerDrawList(evaluatedLayers, { width = 1920, height = 1080, useProjected = false } = {}) {
+  const items = [];
+  for (const layer of evaluatedLayers || []) {
+    if (!layer?.visible || layer.projected?.culled) continue;
+    const tx = useProjected && layer.projected ? layer.projected.screenX : layer.transform.x;
+    const ty = useProjected && layer.projected ? layer.projected.screenY : layer.transform.y;
+    const sx = useProjected && layer.projected ? layer.projected.scaleX : layer.transform.scaleX;
+    const sy = useProjected && layer.projected ? layer.projected.scaleY : layer.transform.scaleY;
+    const rot = useProjected && layer.projected ? layer.projected.rotationDeg : layer.transform.rotationDeg;
+
+    const boxW = layer.boxWidth ?? width;
+    const boxH = layer.boxHeight ?? height;
+    const baseItem = {
+      layerId: layer.id,
+      group: layer.characterId || layer.stage,
+      stageOrder: layer.stageOrder ?? 0,
+      zIndex: layer.zIndex ?? 0,
+      depthZ: layer.depthZ ?? 0,
+      opacity: layer.opacity ?? 1,
+      blendMode: layer.blendMode || 'normal',
+      mask: layer.mask || null,
+      transform: {
+        x: width * layer.anchorX + tx,
+        y: height * layer.anchorY + ty,
+        scaleX: sx,
+        scaleY: sy,
+        rotationDeg: rot,
+        boxWidth: boxW,
+        boxHeight: boxH,
+        anchorX: layer.anchorX,
+        anchorY: layer.anchorY
+      }
+    };
+
+    if (layer.type === 'character_rig_2d' && layer.rigEvaluation) {
+      if (layer.rigEvaluation.mode === 'cel_drawing' && layer.rigEvaluation.celAsset) {
+        items.push({
+          ...baseItem,
+          kind: 'cel_takeover',
+          textureRef: layer.rigEvaluation.celAsset.assetId || layer.rigEvaluation.celAsset.src,
+          atlasRect: layer.rigEvaluation.celAsset.atlasRect || null,
+          drawingId: layer.rigEvaluation.drawingId || null
+        });
+      } else {
+        for (const sub of layer.rigEvaluation.renderList || []) {
+          items.push({
+            ...baseItem,
+            slotId: sub.slotId,
+            kind: sub.kind === 'mesh' ? 'mesh_2d' : 'sprite',
+            textureRef: sub.assetId || sub.src,
+            opacity: baseItem.opacity * (sub.opacity ?? 1),
+            subZIndex: sub.zIndex ?? 0,
+            ...(sub.kind === 'mesh'
+              ? { mesh: sub.mesh, positions: sub.positions }
+              : { worldMatrix: sub.worldMatrix, pivotX: sub.pivotX, pivotY: sub.pivotY })
+          });
+        }
+      }
+    } else if (layer.svgContent) {
+      items.push({
+        ...baseItem,
+        kind: 'svg_cel',
+        svgContent: layer.svgContent,
+        svgGroupId: layer.svgGroupId || null
+      });
+    } else if (layer.assetId || layer.filePath || layer.src) {
+      items.push({
+        ...baseItem,
+        kind: 'sprite',
+        textureRef: layer.assetId || layer.filePath || layer.src,
+        atlasRect: layer.atlasRect || null,
+        fit: layer.fit || 'cover'
+      });
+    } else if (layer.mask?.fillColor) {
+      items.push({
+        ...baseItem,
+        kind: 'mask_fill',
+        fillColor: layer.mask.fillColor
+      });
+    }
+  }
+  return deepFreeze(items);
 }

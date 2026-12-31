@@ -1,6 +1,7 @@
 import { SceneComposition } from './scene-composer.js';
 import { computeImageDrawRect, validateAtlasRect } from '../render2d/compositor-2d.js';
 import { sanitizeSvgCelMarkup, switchDomSvgCelGroup } from '../animation/svg-cel.js';
+import { renderCharacterRig2DToCanvas2D } from '../rigging/hybrid-cel-rig.js';
 import { AssetError } from '../core/errors.js';
 
 function maskToCssClip(mask) {
@@ -102,6 +103,49 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
         switchDomSvgCelGroup(el, plane.svgGroupId);
         el.dataset.svgGroupId = plane.svgGroupId;
       }
+      return;
+    }
+
+    // M9.4 Hybrid 2D Skeletal Rig & Mesh Deformation Layer
+    if (plane.type === 'character_rig_2d' && plane.rigEvaluation) {
+      const boxW = plane.boxWidth ?? composition.width;
+      const boxH = plane.boxHeight ?? composition.height;
+      el.style.width = `${boxW}px`;
+      el.style.height = `${boxH}px`;
+      el.style.marginLeft = `${-boxW * plane.anchorX}px`;
+      el.style.marginTop = `${-boxH * plane.anchorY}px`;
+      el.style.overflow = 'visible';
+
+      let rigCanvas = el.querySelector('canvas.acs-rig-canvas');
+      if (!rigCanvas) {
+        el.innerHTML = '';
+        rigCanvas = rootEl.ownerDocument.createElement('canvas');
+        rigCanvas.className = 'acs-rig-canvas';
+        rigCanvas.style.position = 'absolute';
+        rigCanvas.style.left = '0';
+        rigCanvas.style.top = '0';
+        rigCanvas.style.pointerEvents = 'none';
+        el.appendChild(rigCanvas);
+      }
+      const cw = Math.max(1, Math.ceil(boxW));
+      const ch = Math.max(1, Math.ceil(boxH));
+      if (rigCanvas.width !== cw || rigCanvas.height !== ch) {
+        rigCanvas.width = cw;
+        rigCanvas.height = ch;
+      }
+      rigCanvas.style.width = `${cw}px`;
+      rigCanvas.style.height = `${ch}px`;
+      const ctx = rigCanvas.getContext('2d');
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      renderCharacterRig2DToCanvas2D(ctx, plane.rigEvaluation, composition.assetLoader.getReadyImageMap(), {
+        boxWidth: cw,
+        boxHeight: ch
+      });
+      el.dataset.rigId = plane.rigId || '';
+      el.dataset.hybridMode = plane.rigEvaluation.mode;
+      el.dataset.activeSlots = (plane.rigEvaluation.renderList || []).map(r => r.slotId).join(',');
       return;
     }
 
@@ -361,6 +405,17 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
           bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
         };
       });
+      const rigCanvases = [...layersHost.querySelectorAll('canvas.acs-rig-canvas')].map(cv => {
+        const layerEl = cv.closest('[data-layer-id]');
+        const rect = cv.getBoundingClientRect();
+        return {
+          layerId: layerEl?.dataset.layerId || null,
+          rigId: layerEl?.dataset.rigId || null,
+          hybridMode: layerEl?.dataset.hybridMode || null,
+          activeSlots: layerEl?.dataset.activeSlots ? layerEl.dataset.activeSlots.split(',').filter(Boolean) : [],
+          bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        };
+      });
       return {
         fontStatus: rootEl.ownerDocument?.fonts?.status || 'loaded',
         assetReadiness: {
@@ -371,6 +426,7 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
         assetCacheStats: composition.assetLoader.getCacheStats(),
         visibleLayers: imgs,
         svgCelLayers: svgs,
+        rigLayers: rigCanvases,
         zeroBoundsLayers: imgs.filter(i => i.bounds.width <= 0 || i.bounds.height <= 0).map(i => i.layerId),
         webglStats: composition.webgl.getResourceStats(),
         pipelineInfo: composition.webgl.getPipelineInfo()

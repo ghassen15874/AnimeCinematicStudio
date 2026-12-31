@@ -1,7 +1,7 @@
 {
   "atlasAssetId": "AST_CHAR_HARUTO_PARTS_FULL_ATLAS",
   "imageWidth": 1024,
-  "imageHeight": 822,
+  "imageHeight": 758,
   "pivot": {
     "x": 0.5,
     "y": 0.5
@@ -10,61 +10,61 @@
     "upper_leg_r": {
       "x": 4,
       "y": 4,
-      "width": 123,
-      "height": 325,
+      "width": 119,
+      "height": 321,
       "pivotX": 0.5,
       "pivotY": 0.14
     },
     "upper_leg_l": {
-      "x": 131,
+      "x": 127,
       "y": 4,
-      "width": 123,
-      "height": 325,
+      "width": 119,
+      "height": 321,
       "pivotX": 0.5,
       "pivotY": 0.14
     },
     "lower_leg_r": {
-      "x": 258,
+      "x": 250,
       "y": 4,
-      "width": 105,
-      "height": 316,
+      "width": 101,
+      "height": 312,
       "pivotX": 0.5,
       "pivotY": 0.11
     },
     "lower_leg_l": {
-      "x": 367,
+      "x": 355,
       "y": 4,
-      "width": 104,
-      "height": 316,
+      "width": 100,
+      "height": 312,
       "pivotX": 0.5,
       "pivotY": 0.11
     },
     "torso": {
-      "x": 475,
+      "x": 459,
       "y": 4,
-      "width": 226,
-      "height": 314,
+      "width": 222,
+      "height": 310,
       "pivotX": 0.5,
       "pivotY": 0.82
     },
     "lower_arm_l": {
-      "x": 705,
+      "x": 685,
       "y": 4,
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "pivotX": 0.5,
       "pivotY": 0.12
     },
     "lower_arm_r": {
-      "x": 787,
+      "x": 763,
       "y": 4,
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "pivotX": 0.5,
       "pivotY": 0.12
     },
     "jacket_collar_lapel": {
-      "x": 869,
+      "x": 841,
       "y": 4,
       "width": 136,
       "height": 288,
@@ -73,7 +73,7 @@
     },
     "head": {
       "x": 4,
-      "y": 333,
+      "y": 329,
       "width": 169,
       "height": 267,
       "pivotX": 0.5,
@@ -81,79 +81,79 @@
     },
     "upper_arm_r": {
       "x": 177,
-      "y": 333,
-      "width": 121,
-      "height": 265,
+      "y": 329,
+      "width": 117,
+      "height": 261,
       "pivotX": 0.66,
       "pivotY": 0.16
     },
     "upper_arm_l": {
-      "x": 302,
-      "y": 333,
-      "width": 122,
-      "height": 264,
+      "x": 298,
+      "y": 329,
+      "width": 118,
+      "height": 260,
       "pivotX": 0.34,
       "pivotY": 0.16
     },
     "hair_back": {
-      "x": 428,
-      "y": 333,
-      "width": 223,
-      "height": 243,
+      "x": 420,
+      "y": 329,
+      "width": 219,
+      "height": 239,
       "pivotX": 0.5,
       "pivotY": 0.5
     },
     "hair_front": {
-      "x": 655,
-      "y": 333,
+      "x": 643,
+      "y": 329,
       "width": 219,
       "height": 234,
       "pivotX": 0.5,
       "pivotY": 0.55
     },
-    "hand_r": {
-      "x": 4,
-      "y": 604,
-      "width": 146,
-      "height": 214,
-      "pivotX": 0.5,
-      "pivotY": 0.16
-    },
-    "hand_l": {
-      "x": 154,
-      "y": 604,
-      "width": 146,
-      "height": 214,
-      "pivotX": 0.5,
-      "pivotY": 0.16
-    },
     "hips": {
-      "x": 304,
-      "y": 604,
-      "width": 252,
-      "height": 198,
+      "x": 4,
+      "y": 600,
+      "width": 240,
+      "height": 154,
       "pivotX": 0.5,
       "pivotY": 0.35
     },
+    "hand_l": {
+      "x": 248,
+      "y": 600,
+      "width": 61,
+      "height": 154,
+      "pivotX": 0.5,
+      "pivotY": 0.14
+    },
+    "hand_r": {
+      "x": 313,
+      "y": 600,
+      "width": 61,
+      "height": 154,
+      "pivotX": 0.5,
+      "pivotY": 0.14
+    },
     "foot_r": {
-      "x": 560,
-      "y": 604,
-      "width": 137,
-      "height": 139,
+      "x": 378,
+      "y": 600,
+      "width": 133,
+      "height": 135,
       "pivotX": 0.58,
       "pivotY": 0.25
     },
     "foot_l": {
-      "x": 701,
-      "y": 604,
-      "width": 136,
-      "height": 139,
+      "x": 515,
+      "y": 600,
+      "width": 132,
+      "height": 135,
       "pivotX": 0.42,
       "pivotY": 0.25
     },
     "wristband": {
-      "x": 841,
-      "y": 604,
+      "x": 651,
+      "y": 600,
       "width": 86,
       "height": 60,
       "pivotX": 0.5,

@@ -182,7 +182,16 @@ export function createKeyframesTrack(keyframes, options = {}) {
   }
 
   const sorted = keyframes.map((k, idx) => {
-    if (!k || typeof k !== 'object' || typeof k.t !== 'number' || !Number.isFinite(k.t) || k.t < 0) {
+    if (!k || typeof k !== 'object') {
+      throw new ValidationError(`Invalid keyframe entry at index ${idx}`);
+    }
+    let resolvedT = k.t;
+    if (k.frame !== undefined) {
+      if (!Number.isInteger(k.frame) || k.frame < 0) {
+        throw new ValidationError(`Invalid integer keyframe frame at index ${idx}: ${k.frame}`);
+      }
+      resolvedT = k.frame / fps;
+    } else if (typeof resolvedT !== 'number' || !Number.isFinite(resolvedT) || resolvedT < 0) {
       throw new ValidationError(`Invalid keyframe time t at index ${idx}: ${k?.t}`);
     }
     const easing = k.easing || 'linear';
@@ -191,8 +200,34 @@ export function createKeyframesTrack(keyframes, options = {}) {
     } else if (!(easing in EASINGS)) {
       throw new ValidationError(`Unsupported easing "${easing}" at keyframe index ${idx}`);
     }
-    return cloneVal({ ...k, easing });
+    return cloneVal({ ...k, t: resolvedT, easing });
   }).sort((a, b) => a.t - b.t);
+
+function interpolateStructuredValue(va, vb, e, keyName = '') {
+  if (keyName === 'spriteFrame' && typeof va === 'number' && typeof vb === 'number') {
+    return Math.floor(va + (vb - va) * e + 1e-9);
+  }
+  if (typeof va === 'number' && typeof vb === 'number') {
+    return va + (vb - va) * e;
+  }
+  if (
+    va && typeof va === 'object' && !Array.isArray(va) &&
+    vb && typeof vb === 'object' && !Array.isArray(vb) &&
+    !['atlasRect', 'slotOverrides', 'celOverride'].includes(keyName)
+  ) {
+    const out = {};
+    const keys = new Set([...Object.keys(va), ...Object.keys(vb)]);
+    for (const k of keys) {
+      if (k in va && k in vb) {
+        out[k] = interpolateStructuredValue(va[k], vb[k], e, k);
+      } else {
+        out[k] = cloneVal(e < 0.5 ? (va[k] ?? vb[k]) : (vb[k] ?? va[k]));
+      }
+    }
+    return out;
+  }
+  return cloneVal(e < 0.5 ? (va ?? vb) : (vb ?? va));
+}
 
   const evaluateRaw = (t) => {
     if (sorted.length === 1 || t <= sorted[0].t + 1e-9) {
@@ -224,14 +259,7 @@ export function createKeyframesTrack(keyframes, options = {}) {
       const out = {};
       const keys = new Set([...Object.keys(a.value), ...Object.keys(b.value)]);
       for (const k of keys) {
-        if (typeof a.value[k] === 'number' && typeof b.value[k] === 'number' && k !== 'spriteFrame') {
-          out[k] = a.value[k] + (b.value[k] - a.value[k]) * e;
-        } else if (k === 'spriteFrame' && typeof a.value[k] === 'number' && typeof b.value[k] === 'number') {
-          const val = a.value[k] + (b.value[k] - a.value[k]) * e;
-          out[k] = Math.floor(val + 1e-9);
-        } else {
-          out[k] = cloneVal(e < 0.5 ? (a.value[k] ?? b.value[k]) : (b.value[k] ?? a.value[k]));
-        }
+        out[k] = interpolateStructuredValue(a.value[k], b.value[k], e, k);
       }
       return out;
     }

@@ -634,8 +634,8 @@
         "area": 39610
       },
       "matteMode": "green",
-      "width": 252,
-      "height": 198,
+      "width": 240,
+      "height": 154,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -649,24 +649,31 @@
         "y": 0.35
       },
       "attachment": {
-        "parentSocket": "root",
+        "parentSocket": "torso",
         "offset": {
           "x": 0,
-          "y": 0
+          "y": 42
         },
-        "zOrder": 30
+        "zOrder": 33,
+        "scale": 0.78,
+        "rotationDeg": 0,
+        "worldPos": {
+          "x": 520,
+          "y": 758
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded hip thigh sockets",
-      "sha256": "feb69f5d3f24ba5b7f715475a300120e4eb0d16c06a9b6653cc478eabee11ce5",
+      "sha256": "01a580022cbab282a251c5690f6f5d6e4f263a6b7bbde4ca239260d393e0733a",
       "bytes": 53042,
       "qc": {
-        "width": 252,
-        "height": 198,
+        "width": 240,
+        "height": 154,
         "hasTransparency": true,
-        "opaqueCount": 38639,
-        "transparentCount": 10245,
-        "transparentRatio": 0.2053,
-        "borderSemiCount": 1012,
+        "opaqueCount": 26288,
+        "transparentCount": 7063,
+        "transparentRatio": 0.1911,
+        "borderSemiCount": 3609,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
         "paletteMatchRatio": 1,
@@ -687,8 +694,8 @@
         "area": 29043
       },
       "matteMode": "green",
-      "width": 123,
-      "height": 325,
+      "width": 119,
+      "height": 321,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -704,22 +711,29 @@
       "attachment": {
         "parentSocket": "hips",
         "offset": {
-          "x": -55,
-          "y": 78
+          "x": -42,
+          "y": 48
         },
-        "zOrder": 26
+        "zOrder": 26,
+        "scale": 0.88,
+        "rotationDeg": 4,
+        "worldPos": {
+          "x": 478,
+          "y": 806
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded hip ball + knee cap",
-      "sha256": "0f9e5ae0acef2189508639413214869a7268aff25b3fe1411ee7e86bd6c0babd",
+      "sha256": "0cbfe4117e02a788b3986d143623a71fd0c68bf1c88567f7343752399df2e6d0",
       "bytes": 37796,
       "qc": {
-        "width": 123,
-        "height": 325,
+        "width": 119,
+        "height": 321,
         "hasTransparency": true,
-        "opaqueCount": 28163,
-        "transparentCount": 10907,
-        "transparentRatio": 0.2728,
-        "borderSemiCount": 905,
+        "opaqueCount": 22114,
+        "transparentCount": 12757,
+        "transparentRatio": 0.334,
+        "borderSemiCount": 3328,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
         "paletteMatchRatio": 1,
@@ -740,8 +754,8 @@
         "area": 29020
       },
       "matteMode": "green",
-      "width": 123,
-      "height": 325,
+      "width": 119,
+      "height": 321,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -757,22 +771,29 @@
       "attachment": {
         "parentSocket": "hips",
         "offset": {
-          "x": 55,
-          "y": 78
+          "x": 42,
+          "y": 48
         },
-        "zOrder": 26
+        "zOrder": 26,
+        "scale": 0.88,
+        "rotationDeg": -4,
+        "worldPos": {
+          "x": 562,
+          "y": 806
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded hip ball + knee cap",
-      "sha256": "578e874e8df29e2bf04d2beb51569b46ff8151e1150fa62ec49063e969d60c7d",
+      "sha256": "03c36b4b8fc6d5b65dfef0650eafb98c7448996a5b98cdfe795d82d4fa83e3a1",
       "bytes": 37426,
       "qc": {
-        "width": 123,
-        "height": 325,
+        "width": 119,
+        "height": 321,
         "hasTransparency": true,
-        "opaqueCount": 28167,
-        "transparentCount": 10926,
-        "transparentRatio": 0.2733,
-        "borderSemiCount": 882,
+        "opaqueCount": 22122,
+        "transparentCount": 12749,
+        "transparentRatio": 0.3338,
+        "borderSemiCount": 3328,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
         "paletteMatchRatio": 1,
@@ -813,9 +834,13 @@
           "x": 0,
           "y": 0
         },
-        "zOrder": 55
+        "zOrder": 55,
+        "scale": 1,
+        "rotationDeg": 0,
+        "usedInAssembly": false,
+        "redundantWith": "lower_arm_l"
       },
-      "overlapNotes": "Wrist wrap accessory",
+      "overlapNotes": "wristband already integral on lower_arm_l; preserved cleanly in character.json without double-layering",
       "sha256": "ef24fa63eabed8178eda32c0ecfb25d5767fe9175dd64f53687646da5f2df2e4",
       "bytes": 9061,
       "qc": {
@@ -866,9 +891,13 @@
           "x": 0,
           "y": 0
         },
-        "zOrder": 48
+        "zOrder": 48,
+        "scale": 1,
+        "rotationDeg": 0,
+        "usedInAssembly": false,
+        "redundantWith": "torso"
       },
-      "overlapNotes": "Asymmetrical collar lapel overlay",
+      "overlapNotes": "jacket_collar_lapel already integral on torso; preserved cleanly in character.json without double-layering",
       "sha256": "76c9d12fd1483a30194594d9992699e6a32fd061b6aedb75c6729f90ee6c8fd1",
       "bytes": 23573,
       "qc": {
@@ -899,8 +928,8 @@
         "area": 22556
       },
       "matteMode": "green",
-      "width": 105,
-      "height": 316,
+      "width": 101,
+      "height": 312,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -916,22 +945,29 @@
       "attachment": {
         "parentSocket": "upper_leg_r",
         "offset": {
-          "x": -59,
-          "y": 318
+          "x": -16,
+          "y": 216
         },
-        "zOrder": 24
+        "zOrder": 24,
+        "scale": 0.9,
+        "rotationDeg": 2.6,
+        "worldPos": {
+          "x": 462,
+          "y": 1022
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded knee cap + ankle cuff",
-      "sha256": "8e8cbc0165c8114995ea20ba4161fbab2a808782d33e809d8f2ba9a24836b5c7",
+      "sha256": "acc192aabce7cf8fcb76647cb68f9a00d7788b9f8f155019fcc73967ff82e643",
       "bytes": 32945,
       "qc": {
-        "width": 105,
-        "height": 316,
+        "width": 101,
+        "height": 312,
         "hasTransparency": true,
-        "opaqueCount": 21692,
-        "transparentCount": 10592,
-        "transparentRatio": 0.3192,
-        "borderSemiCount": 896,
+        "opaqueCount": 19551,
+        "transparentCount": 10282,
+        "transparentRatio": 0.3263,
+        "borderSemiCount": 1679,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
         "paletteMatchRatio": 1,
@@ -952,8 +988,8 @@
         "area": 22492
       },
       "matteMode": "green",
-      "width": 104,
-      "height": 316,
+      "width": 100,
+      "height": 312,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -969,22 +1005,29 @@
       "attachment": {
         "parentSocket": "upper_leg_l",
         "offset": {
-          "x": 59,
-          "y": 318
+          "x": 16,
+          "y": 216
         },
-        "zOrder": 24
+        "zOrder": 24,
+        "scale": 0.9,
+        "rotationDeg": -2.6,
+        "worldPos": {
+          "x": 578,
+          "y": 1022
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded knee cap + ankle cuff",
-      "sha256": "c782724b94faa0510de63c0000c099dfd3538cc6a8169fe5d81677e8b278e29a",
+      "sha256": "88481666657ddb5a41a74e618d57adbb9f7148369966339a5a5f00acc19c682a",
       "bytes": 32608,
       "qc": {
-        "width": 104,
-        "height": 316,
+        "width": 100,
+        "height": 312,
         "hasTransparency": true,
-        "opaqueCount": 21657,
-        "transparentCount": 10351,
-        "transparentRatio": 0.315,
-        "borderSemiCount": 856,
+        "opaqueCount": 19511,
+        "transparentCount": 10012,
+        "transparentRatio": 0.3209,
+        "borderSemiCount": 1677,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
         "paletteMatchRatio": 1,
@@ -1005,8 +1048,8 @@
         "area": 10431
       },
       "matteMode": "green",
-      "width": 137,
-      "height": 139,
+      "width": 133,
+      "height": 135,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1022,25 +1065,32 @@
       "attachment": {
         "parentSocket": "lower_leg_r",
         "offset": {
-          "x": -55,
-          "y": 580
+          "x": -4,
+          "y": 224
         },
-        "zOrder": 22
+        "zOrder": 20,
+        "scale": 0.77,
+        "rotationDeg": 1.5,
+        "worldPos": {
+          "x": 458,
+          "y": 1246
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded ankle sneaker collar",
-      "sha256": "acbe9c4e6f3a87ce0070a91dd3c065b042f591cf5064958d536b321aa53ff5ed",
+      "sha256": "a3923336792d9e916966863ceccea8bc870a0caded49ddbd19de472256acc320",
       "bytes": 22360,
       "qc": {
-        "width": 137,
-        "height": 139,
+        "width": 133,
+        "height": 135,
         "hasTransparency": true,
-        "opaqueCount": 9970,
-        "transparentCount": 8597,
-        "transparentRatio": 0.4515,
-        "borderSemiCount": 476,
+        "opaqueCount": 9790,
+        "transparentCount": 7509,
+        "transparentRatio": 0.4182,
+        "borderSemiCount": 656,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8214,
+        "paletteMatchRatio": 0.8404,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:04.060Z"
@@ -1058,8 +1108,8 @@
         "area": 10390
       },
       "matteMode": "green",
-      "width": 136,
-      "height": 139,
+      "width": 132,
+      "height": 135,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1075,25 +1125,32 @@
       "attachment": {
         "parentSocket": "lower_leg_l",
         "offset": {
-          "x": 55,
-          "y": 580
+          "x": 4,
+          "y": 224
         },
-        "zOrder": 22
+        "zOrder": 20,
+        "scale": 0.77,
+        "rotationDeg": -1.5,
+        "worldPos": {
+          "x": 582,
+          "y": 1246
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded ankle sneaker collar",
-      "sha256": "fd4279329e6e4afc5c639757f6966901c0841ced9cb0ac5663809c15a0931db8",
+      "sha256": "861dc55a343eeec81bee5b4eaa2de4493676dcab603163416a82ecbb7ecdf132",
       "bytes": 22369,
       "qc": {
-        "width": 136,
-        "height": 139,
+        "width": 132,
+        "height": 135,
         "hasTransparency": true,
-        "opaqueCount": 9920,
-        "transparentCount": 8502,
-        "transparentRatio": 0.4497,
-        "borderSemiCount": 482,
+        "opaqueCount": 9739,
+        "transparentCount": 7418,
+        "transparentRatio": 0.4163,
+        "borderSemiCount": 663,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8206,
+        "paletteMatchRatio": 0.8537,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:04.204Z"
@@ -1126,12 +1183,19 @@
         "y": 0.88
       },
       "attachment": {
-        "parentSocket": "torso_neck",
+        "parentSocket": "torso",
         "offset": {
           "x": 0,
-          "y": -252
+          "y": -206
         },
-        "zOrder": 34
+        "zOrder": 38,
+        "scale": 0.75,
+        "rotationDeg": 0,
+        "worldPos": {
+          "x": 520,
+          "y": 510
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded neck peg tucks cleanly inside torso collar socket",
       "sha256": "04f2159ded01bd0a0ba17ce87c29a83fe89f56b864997d37582c2c3fe3c1fa78",
@@ -1182,9 +1246,16 @@
         "parentSocket": "head",
         "offset": {
           "x": 0,
-          "y": -366
+          "y": -90
         },
-        "zOrder": 52
+        "zOrder": 52,
+        "scale": 0.75,
+        "rotationDeg": 0,
+        "worldPos": {
+          "x": 520,
+          "y": 420
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Spiky front bangs & side locks wrap forehead over head face",
       "sha256": "7aa48cf659aacf76cc18ee6861a4870876f6e0c9b2d14a853acee18f21b064dd",
@@ -1217,8 +1288,8 @@
         "area": 30464
       },
       "matteMode": "green",
-      "width": 223,
-      "height": 243,
+      "width": 219,
+      "height": 239,
       "trimBox": {
         "x": 1,
         "y": 2,
@@ -1235,24 +1306,31 @@
         "parentSocket": "head",
         "offset": {
           "x": 0,
-          "y": -354
+          "y": -74
         },
-        "zOrder": 18
+        "zOrder": 18,
+        "scale": 0.75,
+        "rotationDeg": 0,
+        "worldPos": {
+          "x": 520,
+          "y": 436
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Back crown & nape silhouette sits cleanly behind head & neck",
-      "sha256": "b6e326c62ba8c6891215d1e6969d567bea0df17073a1fcf1b08c9dd8c3aabaee",
+      "sha256": "282a1271179ca6b35cce990605437fc963c350b4d9ecd4b203c31c382161099d",
       "bytes": 49280,
       "qc": {
-        "width": 223,
-        "height": 243,
+        "width": 219,
+        "height": 239,
         "hasTransparency": true,
-        "opaqueCount": 29163,
-        "transparentCount": 23645,
-        "transparentRatio": 0.4363,
-        "borderSemiCount": 1381,
+        "opaqueCount": 28718,
+        "transparentCount": 22065,
+        "transparentRatio": 0.4216,
+        "borderSemiCount": 1558,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.9671,
+        "paletteMatchRatio": 0.9632,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:04.805Z"
@@ -1270,8 +1348,8 @@
         "area": 52092
       },
       "matteMode": "green",
-      "width": 226,
-      "height": 314,
+      "width": 222,
+      "height": 310,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1285,27 +1363,34 @@
         "y": 0.82
       },
       "attachment": {
-        "parentSocket": "hips",
+        "parentSocket": "root",
         "offset": {
-          "x": 0,
-          "y": 12
+          "x": 520,
+          "y": 716
         },
-        "zOrder": 40
+        "zOrder": 40,
+        "scale": 0.9,
+        "rotationDeg": 0,
+        "worldPos": {
+          "x": 520,
+          "y": 716
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Un-occluded asymmetrical jacket & charcoal high-neck with rounded shoulder & neck sockets",
-      "sha256": "c459ef64d60c1b2e80ff5900ca58f170b8004097eac553efb1f99a9558eb3a9e",
+      "sha256": "8bbf2845e252f31f0f638d8d9248315cdb08522a1781aab8f7723f8f196f52e1",
       "bytes": 78850,
       "qc": {
-        "width": 226,
-        "height": 314,
+        "width": 222,
+        "height": 310,
         "hasTransparency": true,
-        "opaqueCount": 50788,
-        "transparentCount": 18804,
-        "transparentRatio": 0.265,
-        "borderSemiCount": 1372,
+        "opaqueCount": 48688,
+        "transparentCount": 18620,
+        "transparentRatio": 0.2706,
+        "borderSemiCount": 1512,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.9726,
+        "paletteMatchRatio": 0.9913,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:04.958Z"
@@ -1323,8 +1408,8 @@
         "area": 18847
       },
       "matteMode": "green",
-      "width": 122,
-      "height": 264,
+      "width": 118,
+      "height": 260,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1338,27 +1423,34 @@
         "y": 0.16
       },
       "attachment": {
-        "parentSocket": "shoulder_l",
+        "parentSocket": "torso",
         "offset": {
-          "x": 96,
-          "y": -278
+          "x": 70,
+          "y": -162
         },
-        "zOrder": 35
+        "zOrder": 35,
+        "scale": 0.78,
+        "rotationDeg": -6,
+        "worldPos": {
+          "x": 590,
+          "y": 554
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded sleeve shoulder cap & lower elbow ball joint",
-      "sha256": "b78684b3de29ec67cad61f98526e382a3ff266209c3822a6ca2dc9839246d7dc",
+      "sha256": "f050c1a20ab582903ae5abcba90bbf7748983b10bd5fd41c9458174b8bcdc0e1",
       "bytes": 33251,
       "qc": {
-        "width": 122,
-        "height": 264,
+        "width": 118,
+        "height": 260,
         "hasTransparency": true,
-        "opaqueCount": 18090,
-        "transparentCount": 13323,
-        "transparentRatio": 0.4137,
-        "borderSemiCount": 795,
+        "opaqueCount": 15633,
+        "transparentCount": 13970,
+        "transparentRatio": 0.4553,
+        "borderSemiCount": 1077,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.9253,
+        "paletteMatchRatio": 0.9449,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.097Z"
@@ -1376,8 +1468,8 @@
         "area": 18851
       },
       "matteMode": "green",
-      "width": 121,
-      "height": 265,
+      "width": 117,
+      "height": 261,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1391,27 +1483,34 @@
         "y": 0.16
       },
       "attachment": {
-        "parentSocket": "shoulder_r",
+        "parentSocket": "torso",
         "offset": {
-          "x": -96,
-          "y": -278
+          "x": -70,
+          "y": -162
         },
-        "zOrder": 35
+        "zOrder": 35,
+        "scale": 0.78,
+        "rotationDeg": 6,
+        "worldPos": {
+          "x": 450,
+          "y": 554
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded sleeve shoulder cap & lower elbow ball joint",
-      "sha256": "aa6dfaa9ab28771cd298d548bd2306e15283067c0fe80e7e7986bd09b6e5dce7",
+      "sha256": "03d3b7e3ec402a1a4492959021befa0446216f3771133a283256cf73852bd876",
       "bytes": 33079,
       "qc": {
-        "width": 121,
-        "height": 265,
+        "width": 117,
+        "height": 261,
         "hasTransparency": true,
-        "opaqueCount": 18094,
-        "transparentCount": 13172,
-        "transparentRatio": 0.4108,
-        "borderSemiCount": 799,
+        "opaqueCount": 15606,
+        "transparentCount": 13859,
+        "transparentRatio": 0.4538,
+        "borderSemiCount": 1072,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.9289,
+        "paletteMatchRatio": 0.9394,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.236Z"
@@ -1429,8 +1528,8 @@
         "area": 16558
       },
       "matteMode": "green",
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1444,27 +1543,34 @@
         "y": 0.12
       },
       "attachment": {
-        "parentSocket": "elbow_l",
+        "parentSocket": "upper_arm_l",
         "offset": {
-          "x": 146,
-          "y": -124
+          "x": 41,
+          "y": 116
         },
-        "zOrder": 38
+        "zOrder": 37,
+        "scale": 0.78,
+        "rotationDeg": -24,
+        "worldPos": {
+          "x": 631,
+          "y": 670
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded elbow socket + cyan/white wristband + rounded wrist peg",
-      "sha256": "654a3762deacb8cac3acdfdf2eff12cebe4e3ff212aa8b58f9544bfacab3166d",
+      "sha256": "e7297ead45fce29118dcb871abfc4d998212f7271bafa0e697290f60a543d86f",
       "bytes": 29379,
       "qc": {
-        "width": 78,
-        "height": 296,
+        "width": 74,
+        "height": 292,
         "hasTransparency": true,
-        "opaqueCount": 15726,
-        "transparentCount": 6494,
-        "transparentRatio": 0.2813,
-        "borderSemiCount": 868,
+        "opaqueCount": 12041,
+        "transparentCount": 7705,
+        "transparentRatio": 0.3566,
+        "borderSemiCount": 1862,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8776,
+        "paletteMatchRatio": 0.8836,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.381Z"
@@ -1482,8 +1588,8 @@
         "area": 16346
       },
       "matteMode": "green",
-      "width": 78,
-      "height": 296,
+      "width": 74,
+      "height": 292,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1497,27 +1603,34 @@
         "y": 0.12
       },
       "attachment": {
-        "parentSocket": "elbow_r",
+        "parentSocket": "upper_arm_r",
         "offset": {
-          "x": -146,
-          "y": -124
+          "x": -41,
+          "y": 116
         },
-        "zOrder": 38
+        "zOrder": 37,
+        "scale": 0.78,
+        "rotationDeg": 24,
+        "worldPos": {
+          "x": 409,
+          "y": 670
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded elbow socket + rounded wrist peg",
-      "sha256": "ff9f226dac7429b9ec8202314659e65fbaf6fbcba32b638a48aa7eae0793077b",
+      "sha256": "84c7b10c1598d3836bbac7174f74701501895e4ea9e8bb55288821c438b02429",
       "bytes": 25324,
       "qc": {
-        "width": 78,
-        "height": 296,
+        "width": 74,
+        "height": 292,
         "hasTransparency": true,
-        "opaqueCount": 15539,
-        "transparentCount": 6716,
-        "transparentRatio": 0.2909,
-        "borderSemiCount": 833,
+        "opaqueCount": 11889,
+        "transparentCount": 7879,
+        "transparentRatio": 0.3646,
+        "borderSemiCount": 1840,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8998,
+        "paletteMatchRatio": 0.9198,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.528Z"
@@ -1535,8 +1648,8 @@
         "area": 14694
       },
       "matteMode": "green",
-      "width": 146,
-      "height": 214,
+      "width": 61,
+      "height": 154,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1547,30 +1660,37 @@
       },
       "pivot": {
         "x": 0.5,
-        "y": 0.16
+        "y": 0.14
       },
       "attachment": {
-        "parentSocket": "wrist_r",
+        "parentSocket": "lower_arm_r",
         "offset": {
-          "x": -184,
-          "y": 18
+          "x": -64,
+          "y": 143
         },
-        "zOrder": 36
+        "zOrder": 36,
+        "scale": 0.72,
+        "rotationDeg": 21,
+        "worldPos": {
+          "x": 345,
+          "y": 813
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded wrist socket tucks cleanly into forearm wrist cuff",
-      "sha256": "7599f61d9092f7476f5c5101825307df2a8197cb1fa02c142cca2747ac6eabbd",
+      "sha256": "1ec403e49238c426d471d5cb51442324b8ac896ed1716b59f5385b4b7cc18b93",
       "bytes": 30631,
       "qc": {
-        "width": 146,
-        "height": 214,
+        "width": 61,
+        "height": 154,
         "hasTransparency": true,
-        "opaqueCount": 13448,
-        "transparentCount": 16491,
-        "transparentRatio": 0.5278,
-        "borderSemiCount": 1305,
+        "opaqueCount": 5602,
+        "transparentCount": 3505,
+        "transparentRatio": 0.3731,
+        "borderSemiCount": 287,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8821,
+        "paletteMatchRatio": 0.694,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.669Z"
@@ -1588,8 +1708,8 @@
         "area": 14704
       },
       "matteMode": "green",
-      "width": 146,
-      "height": 214,
+      "width": 61,
+      "height": 154,
       "trimBox": {
         "x": 2,
         "y": 2,
@@ -1600,30 +1720,37 @@
       },
       "pivot": {
         "x": 0.5,
-        "y": 0.16
+        "y": 0.14
       },
       "attachment": {
-        "parentSocket": "wrist_l",
+        "parentSocket": "lower_arm_l",
         "offset": {
-          "x": 184,
-          "y": 18
+          "x": 64,
+          "y": 143
         },
-        "zOrder": 36
+        "zOrder": 36,
+        "scale": 0.72,
+        "rotationDeg": -21,
+        "worldPos": {
+          "x": 695,
+          "y": 813
+        },
+        "usedInAssembly": true
       },
       "overlapNotes": "Rounded wrist socket tucks cleanly into forearm wrist cuff",
-      "sha256": "4c0496d2f153c49fd01ed091d45b8f705367cbb0a4dd73530197f2a13afe7939",
+      "sha256": "db233df95532a7c7a95bca831ba86412573c3e9ec4efd481bdd4db9eeab74278",
       "bytes": 30748,
       "qc": {
-        "width": 146,
-        "height": 214,
+        "width": 61,
+        "height": 154,
         "hasTransparency": true,
-        "opaqueCount": 13451,
-        "transparentCount": 16499,
-        "transparentRatio": 0.5281,
-        "borderSemiCount": 1294,
+        "opaqueCount": 5604,
+        "transparentCount": 3505,
+        "transparentRatio": 0.3731,
+        "borderSemiCount": 285,
         "haloFringeCount": 0,
         "haloFringeRatio": 0,
-        "paletteMatchRatio": 0.8784,
+        "paletteMatchRatio": 0.6921,
         "passed": true
       },
       "preparedAt": "2026-12-31T16:34:05.805Z"
@@ -2116,13 +2243,13 @@
       "filePath": "atlases/parts_lower_atlas.png",
       "metaPath": "atlases/parts_lower_atlas.json",
       "width": 1024,
-      "height": 476,
-      "sha256": "f9544894c0e1b9f328e23d056626b76ebc3e75f65540f260b7415e5823443661",
+      "height": 468,
+      "sha256": "617cd2e01fe7497fd79603a7e6dcfb4624ee14c436e426f68e8ac0c57a0e7818",
       "frameCount": 9,
       "atlasMeta": {
         "atlasAssetId": "AST_CHAR_HARUTO_PARTS_LOWER_ATLAS",
         "imageWidth": 1024,
-        "imageHeight": 476,
+        "imageHeight": 468,
         "pivot": {
           "x": 0.5,
           "y": 0.5
@@ -2131,37 +2258,37 @@
           "upper_leg_r": {
             "x": 4,
             "y": 4,
-            "width": 123,
-            "height": 325,
+            "width": 119,
+            "height": 321,
             "pivotX": 0.5,
             "pivotY": 0.14
           },
           "upper_leg_l": {
-            "x": 131,
+            "x": 127,
             "y": 4,
-            "width": 123,
-            "height": 325,
+            "width": 119,
+            "height": 321,
             "pivotX": 0.5,
             "pivotY": 0.14
           },
           "lower_leg_r": {
-            "x": 258,
+            "x": 250,
             "y": 4,
-            "width": 105,
-            "height": 316,
+            "width": 101,
+            "height": 312,
             "pivotX": 0.5,
             "pivotY": 0.11
           },
           "lower_leg_l": {
-            "x": 367,
+            "x": 355,
             "y": 4,
-            "width": 104,
-            "height": 316,
+            "width": 100,
+            "height": 312,
             "pivotX": 0.5,
             "pivotY": 0.11
           },
           "jacket_collar_lapel": {
-            "x": 475,
+            "x": 459,
             "y": 4,
             "width": 136,
             "height": 288,
@@ -2169,32 +2296,32 @@
             "pivotY": 0.25
           },
           "hips": {
-            "x": 615,
+            "x": 599,
             "y": 4,
-            "width": 252,
-            "height": 198,
+            "width": 240,
+            "height": 154,
             "pivotX": 0.5,
             "pivotY": 0.35
           },
           "foot_r": {
-            "x": 871,
+            "x": 843,
             "y": 4,
-            "width": 137,
-            "height": 139,
+            "width": 133,
+            "height": 135,
             "pivotX": 0.58,
             "pivotY": 0.25
           },
           "foot_l": {
             "x": 4,
-            "y": 333,
-            "width": 136,
-            "height": 139,
+            "y": 329,
+            "width": 132,
+            "height": 135,
             "pivotX": 0.42,
             "pivotY": 0.25
           },
           "wristband": {
-            "x": 144,
-            "y": 333,
+            "x": 140,
+            "y": 329,
             "width": 86,
             "height": 60,
             "pivotX": 0.5,
@@ -2208,13 +2335,13 @@
       "filePath": "atlases/parts_upper_atlas.png",
       "metaPath": "atlases/parts_upper_atlas.json",
       "width": 1024,
-      "height": 569,
-      "sha256": "0b129460b4063aa387af801b3e38d51886f1e5fa7b55276240ea2d4ff43f1441",
+      "height": 561,
+      "sha256": "4d21d4bd5de6d5109a05971774c88f3c021e601bf7aa53e310724ca6f2135982",
       "frameCount": 10,
       "atlasMeta": {
         "atlasAssetId": "AST_CHAR_HARUTO_PARTS_UPPER_ATLAS",
         "imageWidth": 1024,
-        "imageHeight": 569,
+        "imageHeight": 561,
         "pivot": {
           "x": 0.5,
           "y": 0.5
@@ -2223,29 +2350,29 @@
           "torso": {
             "x": 4,
             "y": 4,
-            "width": 226,
-            "height": 314,
+            "width": 222,
+            "height": 310,
             "pivotX": 0.5,
             "pivotY": 0.82
           },
           "lower_arm_l": {
-            "x": 234,
+            "x": 230,
             "y": 4,
-            "width": 78,
-            "height": 296,
+            "width": 74,
+            "height": 292,
             "pivotX": 0.5,
             "pivotY": 0.12
           },
           "lower_arm_r": {
-            "x": 316,
+            "x": 308,
             "y": 4,
-            "width": 78,
-            "height": 296,
+            "width": 74,
+            "height": 292,
             "pivotX": 0.5,
             "pivotY": 0.12
           },
           "head": {
-            "x": 398,
+            "x": 386,
             "y": 4,
             "width": 169,
             "height": 267,
@@ -2253,52 +2380,52 @@
             "pivotY": 0.88
           },
           "upper_arm_r": {
-            "x": 571,
+            "x": 559,
             "y": 4,
-            "width": 121,
-            "height": 265,
+            "width": 117,
+            "height": 261,
             "pivotX": 0.66,
             "pivotY": 0.16
           },
           "upper_arm_l": {
-            "x": 696,
+            "x": 680,
             "y": 4,
-            "width": 122,
-            "height": 264,
+            "width": 118,
+            "height": 260,
             "pivotX": 0.34,
             "pivotY": 0.16
           },
           "hair_back": {
             "x": 4,
-            "y": 322,
-            "width": 223,
-            "height": 243,
+            "y": 318,
+            "width": 219,
+            "height": 239,
             "pivotX": 0.5,
             "pivotY": 0.5
           },
           "hair_front": {
-            "x": 231,
-            "y": 322,
+            "x": 227,
+            "y": 318,
             "width": 219,
             "height": 234,
             "pivotX": 0.5,
             "pivotY": 0.55
           },
-          "hand_r": {
-            "x": 454,
-            "y": 322,
-            "width": 146,
-            "height": 214,
-            "pivotX": 0.5,
-            "pivotY": 0.16
-          },
           "hand_l": {
-            "x": 604,
-            "y": 322,
-            "width": 146,
-            "height": 214,
+            "x": 450,
+            "y": 318,
+            "width": 61,
+            "height": 154,
             "pivotX": 0.5,
-            "pivotY": 0.16
+            "pivotY": 0.14
+          },
+          "hand_r": {
+            "x": 515,
+            "y": 318,
+            "width": 61,
+            "height": 154,
+            "pivotX": 0.5,
+            "pivotY": 0.14
           }
         }
       }
@@ -2308,13 +2435,13 @@
       "filePath": "atlases/parts_full_atlas.png",
       "metaPath": "atlases/parts_full_atlas.json",
       "width": 1024,
-      "height": 822,
-      "sha256": "2cf715e963318ca448dcc14f236cf63b78f33001e2ef024f2c994bfd0c7155b7",
+      "height": 758,
+      "sha256": "0ed69f8afe1383c0319d4ce10fdc589d9e124c5908c6679d3463cf26c7bece20",
       "frameCount": 19,
       "atlasMeta": {
         "atlasAssetId": "AST_CHAR_HARUTO_PARTS_FULL_ATLAS",
         "imageWidth": 1024,
-        "imageHeight": 822,
+        "imageHeight": 758,
         "pivot": {
           "x": 0.5,
           "y": 0.5
@@ -2323,61 +2450,61 @@
           "upper_leg_r": {
             "x": 4,
             "y": 4,
-            "width": 123,
-            "height": 325,
+            "width": 119,
+            "height": 321,
             "pivotX": 0.5,
             "pivotY": 0.14
           },
           "upper_leg_l": {
-            "x": 131,
+            "x": 127,
             "y": 4,
-            "width": 123,
-            "height": 325,
+            "width": 119,
+            "height": 321,
             "pivotX": 0.5,
             "pivotY": 0.14
           },
           "lower_leg_r": {
-            "x": 258,
+            "x": 250,
             "y": 4,
-            "width": 105,
-            "height": 316,
+            "width": 101,
+            "height": 312,
             "pivotX": 0.5,
             "pivotY": 0.11
           },
           "lower_leg_l": {
-            "x": 367,
+            "x": 355,
             "y": 4,
-            "width": 104,
-            "height": 316,
+            "width": 100,
+            "height": 312,
             "pivotX": 0.5,
             "pivotY": 0.11
           },
           "torso": {
-            "x": 475,
+            "x": 459,
             "y": 4,
-            "width": 226,
-            "height": 314,
+            "width": 222,
+            "height": 310,
             "pivotX": 0.5,
             "pivotY": 0.82
           },
           "lower_arm_l": {
-            "x": 705,
+            "x": 685,
             "y": 4,
-            "width": 78,
-            "height": 296,
+            "width": 74,
+            "height": 292,
             "pivotX": 0.5,
             "pivotY": 0.12
           },
           "lower_arm_r": {
-            "x": 787,
+            "x": 763,
             "y": 4,
-            "width": 78,
-            "height": 296,
+            "width": 74,
+            "height": 292,
             "pivotX": 0.5,
             "pivotY": 0.12
           },
           "jacket_collar_lapel": {
-            "x": 869,
+            "x": 841,
             "y": 4,
             "width": 136,
             "height": 288,
@@ -2386,7 +2513,7 @@
           },
           "head": {
             "x": 4,
-            "y": 333,
+            "y": 329,
             "width": 169,
             "height": 267,
             "pivotX": 0.5,
@@ -2394,79 +2521,79 @@
           },
           "upper_arm_r": {
             "x": 177,
-            "y": 333,
-            "width": 121,
-            "height": 265,
+            "y": 329,
+            "width": 117,
+            "height": 261,
             "pivotX": 0.66,
             "pivotY": 0.16
           },
           "upper_arm_l": {
-            "x": 302,
-            "y": 333,
-            "width": 122,
-            "height": 264,
+            "x": 298,
+            "y": 329,
+            "width": 118,
+            "height": 260,
             "pivotX": 0.34,
             "pivotY": 0.16
           },
           "hair_back": {
-            "x": 428,
-            "y": 333,
-            "width": 223,
-            "height": 243,
+            "x": 420,
+            "y": 329,
+            "width": 219,
+            "height": 239,
             "pivotX": 0.5,
             "pivotY": 0.5
           },
           "hair_front": {
-            "x": 655,
-            "y": 333,
+            "x": 643,
+            "y": 329,
             "width": 219,
             "height": 234,
             "pivotX": 0.5,
             "pivotY": 0.55
           },
-          "hand_r": {
-            "x": 4,
-            "y": 604,
-            "width": 146,
-            "height": 214,
-            "pivotX": 0.5,
-            "pivotY": 0.16
-          },
-          "hand_l": {
-            "x": 154,
-            "y": 604,
-            "width": 146,
-            "height": 214,
-            "pivotX": 0.5,
-            "pivotY": 0.16
-          },
           "hips": {
-            "x": 304,
-            "y": 604,
-            "width": 252,
-            "height": 198,
+            "x": 4,
+            "y": 600,
+            "width": 240,
+            "height": 154,
             "pivotX": 0.5,
             "pivotY": 0.35
           },
+          "hand_l": {
+            "x": 248,
+            "y": 600,
+            "width": 61,
+            "height": 154,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
+          "hand_r": {
+            "x": 313,
+            "y": 600,
+            "width": 61,
+            "height": 154,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
           "foot_r": {
-            "x": 560,
-            "y": 604,
-            "width": 137,
-            "height": 139,
+            "x": 378,
+            "y": 600,
+            "width": 133,
+            "height": 135,
             "pivotX": 0.58,
             "pivotY": 0.25
           },
           "foot_l": {
-            "x": 701,
-            "y": 604,
-            "width": 136,
-            "height": 139,
+            "x": 515,
+            "y": 600,
+            "width": 132,
+            "height": 135,
             "pivotX": 0.42,
             "pivotY": 0.25
           },
           "wristband": {
-            "x": 841,
-            "y": 604,
+            "x": 651,
+            "y": 600,
             "width": 86,
             "height": 60,
             "pivotX": 0.5,
@@ -2488,5 +2615,5 @@
     "parts_all": "previews/parts_all_contact_sheet.png"
   },
   "createdAt": "2026-12-30T20:09:42.103Z",
-  "updatedAt": "2026-12-31T16:34:06.373Z"
+  "updatedAt": "2026-12-31T18:26:26.079Z"
 }

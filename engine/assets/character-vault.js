@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AssetError, ValidationError } from '../core/errors.js';
+import { AssetError, StudioError, ValidationError } from '../core/errors.js';
 import { atomicWriteJson, atomicWriteFile } from '../core/fs-utils.js';
 import { deepFreeze } from '../core/freeze.js';
 import { encodePngRgba } from '../transitions/transition-engine.js';
@@ -13,9 +13,11 @@ import {
   inspectPreparedQuality,
   packSpriteAtlas
 } from './prep-pipeline.js';
+import { auditCharacterArtContract } from './art-contract.js';
 
 const CHAR_ID_RE = /^CHAR_[A-Z0-9_]{2,64}$/;
-const CHAR_SUBDIRS = ['originals', 'turnarounds', 'expressions', 'parts', 'poses', 'atlases', 'previews'];
+const RIG_ID_RE = /^[a-zA-Z0-9_-]{2,64}$/;
+const CHAR_SUBDIRS = ['originals', 'turnarounds', 'expressions', 'parts', 'poses', 'atlases', 'previews', 'rigs'];
 
 export function assertValidCharacterId(characterId) {
   if (typeof characterId !== 'string' || !CHAR_ID_RE.test(characterId)) {
@@ -32,6 +34,187 @@ export function resolveCharacterDir(vaultRoot, characterId) {
     throw new AssetError('VAULT_PATH_ESCAPE', `Character path escapes vault/characters: ${characterId}`);
   }
   return target;
+}
+
+const CHAR_ID_WITH_VER_RE = /^(CHAR_[A-Z0-9_]{2,64})(?:@(v[0-9]{3,}|[0-9]+))?$/;
+
+function formatVersionTag(numOrTag) {
+  if (typeof numOrTag === 'number' && Number.isInteger(numOrTag) && numOrTag >= 1) {
+    return `v${String(numOrTag).padStart(3, '0')}`;
+  }
+  if (typeof numOrTag === 'string') {
+    const trimmed = numOrTag.trim();
+    if (/^[0-9]+$/.test(trimmed)) return `v${trimmed.padStart(3, '0')}`;
+    if (/^v[0-9]{3,}$/.test(trimmed)) return trimmed;
+  }
+  throw new ValidationError(`Invalid vault version tag "${numOrTag}"`);
+}
+
+function copyTreeFilesHashed(srcDir, dstDir, rootForRel, fileHashes) {
+  if (!fs.existsSync(srcDir)) return;
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const sAbs = path.join(srcDir, entry.name);
+    const dAbs = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyTreeFilesHashed(sAbs, dAbs, rootForRel, fileHashes);
+    } else if (entry.isFile()) {
+      const buf = fs.readFileSync(sAbs);
+      atomicWriteFile(dAbs, buf);
+      const rel = path.relative(rootForRel, dAbs).split(path.sep).join('/');
+      fileHashes[rel] = sha256BufferOrFile(buf);
+    }
+  }
+}
+
+/**
+ * Publish an immutable, SHA-256 verified snapshot of a Character Pack to publish/vXXX/.
+ */
+export function publishCharacterVersion(vaultRoot, characterId, { versionTag = null, strictArtContract = false, notes = '' } = {}) {
+  const { charDir, character } = loadCharacterPackMutable(vaultRoot, characterId);
+  const audit = auditCharacterPack(vaultRoot, characterId);
+  if (!audit.valid) {
+    throw new AssetError('PUBLISH_AUDIT_FAILED', `Cannot publish character "${characterId}": validation audit failed`, audit);
+  }
+
+  const rgbaParts = new Map();
+  for (const [id, meta] of Object.entries(character.parts || {})) {
+    const abs = resolveVaultAssetFile(vaultRoot, characterId, meta.filePath).abs;
+    if (fs.existsSync(abs)) rgbaParts.set(id, loadImageRgba(abs));
+  }
+  const refAbs = character.turnarounds?.front?.filePath
+    ? resolveVaultAssetFile(vaultRoot, characterId, character.turnarounds.front.filePath).abs
+    : null;
+  const reconAbs = character.reconstructedPreview?.filePath
+    ? resolveVaultAssetFile(vaultRoot, characterId, character.reconstructedPreview.filePath).abs
+    : null;
+
+  const contractReport = auditCharacterArtContract(character, rgbaParts, {
+    referenceRgba: refAbs && fs.existsSync(refAbs) ? loadImageRgba(refAbs) : null,
+    reconstructedRgba: reconAbs && fs.existsSync(reconAbs) ? loadImageRgba(reconAbs) : null
+  });
+  if (strictArtContract && !contractReport.contractPassed) {
+    throw new AssetError('ART_CONTRACT_FAILED', `Art contract failed for "${characterId}"`, contractReport);
+  }
+
+  const existingVersions = (character.publishedVersions || []).map(v => v.versionTag);
+  let nextTag = versionTag ? formatVersionTag(versionTag) : null;
+  if (!nextTag) {
+    let n = 1;
+    while (existingVersions.includes(formatVersionTag(n)) || fs.existsSync(path.join(charDir, 'publish', formatVersionTag(n)))) {
+      n++;
+    }
+    nextTag = formatVersionTag(n);
+  }
+
+  const pubRel = `publish/${nextTag}`;
+  const { abs: pubDir } = resolveVaultAssetFile(vaultRoot, characterId, pubRel);
+  if (fs.existsSync(pubDir)) {
+    throw new AssetError('VERSION_IMMUTABLE', `Published snapshot "${characterId}@${nextTag}" already exists and is immutable`);
+  }
+
+  fs.mkdirSync(pubDir, { recursive: true });
+  const fileHashes = {};
+  for (const sub of ['turnarounds', 'expressions', 'parts', 'poses', 'atlases', 'rigs', 'previews']) {
+    copyTreeFilesHashed(path.join(charDir, sub), path.join(pubDir, sub), pubDir, fileHashes);
+  }
+  atomicWriteJson(path.join(pubDir, 'character.json'), { ...character, schemaVersion: 1, publishedVersion: nextTag });
+  fileHashes['character.json'] = sha256BufferOrFile(path.join(pubDir, 'character.json'));
+
+  const manifest = {
+    schema: 'character_publish_manifest/v1',
+    schemaVersion: 1,
+    character_id: characterId,
+    versionTag: nextTag,
+    baseHeightCm: character.baseHeightCm,
+    capabilities: {
+      completeForFullRigging: audit.completeForFullRigging,
+      rigCount: Object.keys(character.rigs || {}).length,
+      partCount: Object.keys(character.parts || {}).length,
+      expressionCount: Object.keys(character.expressions || {}).length,
+      poseCount: Object.keys(character.poses || {}).length
+    },
+    artContract: {
+      passed: contractReport.contractPassed,
+      errorCount: contractReport.errorCount,
+      warningCount: contractReport.warningCount
+    },
+    fileHashes,
+    notes,
+    publishedAt: new Date().toISOString()
+  };
+  atomicWriteJson(path.join(pubDir, 'manifest.json'), manifest);
+
+  character.publishedVersions = [...(character.publishedVersions || []), {
+    versionTag: nextTag,
+    manifestPath: `${pubRel}/manifest.json`,
+    manifestSha256: sha256BufferOrFile(path.join(pubDir, 'manifest.json')),
+    publishedAt: manifest.publishedAt
+  }];
+  character.latestPublishedVersion = nextTag;
+  character.updatedAt = new Date().toISOString();
+  atomicWriteJson(path.join(charDir, 'character.json'), character);
+
+  return { characterId, versionTag: nextTag, publishDir: pubDir, manifest };
+}
+
+/**
+ * Resolve a vault URI ("vault://CHAR_X@v001/..." or unpinned "vault://CHAR_X/...")
+ * with strict traversal & symlink confinement plus immutable published SHA-256 verification.
+ */
+export function resolveVaultAssetRef(vaultRoot, rawUri) {
+  if (typeof rawUri !== 'string' || !rawUri.startsWith('vault://')) {
+    throw new ValidationError(`Expected vault:// URI, got "${rawUri}"`);
+  }
+  const absVault = fs.realpathSync(path.resolve(vaultRoot));
+  const rawRel = rawUri.slice('vault://'.length).replace(/^\/+/, '');
+  if (!rawRel || rawRel.includes('\0') || rawRel.includes('\\') || rawRel.split('/').some(p => p === '..' || p === '.')) {
+    throw new StudioError('PATH_TRAVERSAL', `Unsafe vault URI "${rawUri}"`);
+  }
+
+  const stripped = rawRel.startsWith('characters/') ? rawRel.slice('characters/'.length) : rawRel;
+  const parts = stripped.split('/');
+  const headMatch = CHAR_ID_WITH_VER_RE.exec(parts[0]);
+
+  if (headMatch && headMatch[2]) {
+    const characterId = headMatch[1];
+    const verTag = formatVersionTag(headMatch[2]);
+    const subRel = parts.slice(1).join('/');
+    if (!subRel) throw new ValidationError(`Vault URI missing asset subpath: "${rawUri}"`);
+
+    const manifestRes = resolveVaultAssetFile(vaultRoot, characterId, `publish/${verTag}/manifest.json`);
+    if (!fs.existsSync(manifestRes.abs)) {
+      throw new AssetError('PUBLISHED_VERSION_NOT_FOUND', `Published snapshot "${characterId}@${verTag}" not found`);
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestRes.abs, 'utf8'));
+    const assetRes = resolveVaultAssetFile(vaultRoot, characterId, `publish/${verTag}/${subRel}`);
+    if (!fs.existsSync(assetRes.abs)) {
+      throw new AssetError('MISSING_RUNTIME_ASSET', `Asset "${subRel}" missing in published snapshot "${characterId}@${verTag}"`);
+    }
+    const expectedHash = manifest.fileHashes?.[subRel];
+    if (expectedHash && sha256BufferOrFile(assetRes.abs) !== expectedHash) {
+      throw new AssetError('PUBLISHED_HASH_MISMATCH', `Tampered file "${subRel}" in immutable snapshot "${characterId}@${verTag}"`);
+    }
+    const vaultRel = path.relative(absVault, assetRes.abs).split(path.sep).join('/');
+    return { abs: assetRes.abs, vaultRel, characterId, versionTag: verTag, pinnedSha256: expectedHash || null };
+  }
+
+  const charCandidate = path.resolve(absVault, 'characters', stripped);
+  const directCandidate = path.resolve(absVault, rawRel);
+  const chosen = fs.existsSync(charCandidate) ? charCandidate : directCandidate;
+  const prefix = absVault.endsWith(path.sep) ? absVault : absVault + path.sep;
+  if (!chosen.startsWith(prefix)) {
+    throw new AssetError('VAULT_PATH_ESCAPE', `Vault URI "${rawUri}" escapes vaultRoot`);
+  }
+  if (!fs.existsSync(chosen)) {
+    throw new AssetError('MISSING_RUNTIME_ASSET', `Vault asset does not exist: "${rawUri}"`);
+  }
+  const realTarget = fs.realpathSync(chosen);
+  if (!realTarget.startsWith(prefix)) {
+    throw new AssetError('SYMLINK_OUTSIDE_VAULT', `Vault symlink escapes vaultRoot: "${rawUri}"`);
+  }
+  const vaultRel = path.relative(absVault, realTarget).split(path.sep).join('/');
+  return { abs: realTarget, vaultRel, characterId: headMatch ? headMatch[1] : null, versionTag: null, pinnedSha256: null };
 }
 
 export function resolveVaultAssetFile(vaultRoot, characterId, relPath) {
@@ -248,6 +431,58 @@ export function buildCharacterAtlas(vaultRoot, characterId, { atlasId, items, pa
   return record;
 }
 
+/**
+ * Save a validated CharacterRig2D specification into vault/characters/<CHAR_ID>/rigs/<rigId>.json
+ * without copying or duplicating external artwork files.
+ */
+export function saveCharacterRig(vaultRoot, characterId, rigId, rigSpec) {
+  if (typeof rigId !== 'string' || !RIG_ID_RE.test(rigId)) {
+    throw new ValidationError(`Invalid rigId "${rigId}"`);
+  }
+  const { charDir, character } = loadCharacterPackMutable(vaultRoot, characterId);
+  fs.mkdirSync(path.join(charDir, 'rigs'), { recursive: true });
+  const normalized = {
+    schema: 'character_rig_2d/v1',
+    ...rigSpec,
+    rigId,
+    characterId
+  };
+  const relPath = `rigs/${rigId}.json`;
+  const { abs } = resolveVaultAssetFile(vaultRoot, characterId, relPath);
+  atomicWriteJson(abs, normalized);
+  const sha = sha256BufferOrFile(abs);
+  character.rigs = character.rigs || {};
+  character.rigs[rigId] = {
+    rigId,
+    filePath: relPath,
+    sha256: sha,
+    boneCount: normalized.skeleton?.bones?.length ?? 0,
+    meshCount: normalized.meshes?.length ?? 0,
+    slotCount: normalized.slots?.length ?? 0,
+    updatedAt: new Date().toISOString()
+  };
+  character.updatedAt = new Date().toISOString();
+  atomicWriteJson(path.join(charDir, 'character.json'), character);
+  return { filePath: relPath, abs, sha256: sha, rig: normalized };
+}
+
+export function loadCharacterRig(vaultRoot, characterId, rigId) {
+  if (typeof rigId !== 'string' || !RIG_ID_RE.test(rigId)) {
+    throw new ValidationError(`Invalid rigId "${rigId}"`);
+  }
+  const { character } = loadCharacterPackMutable(vaultRoot, characterId);
+  const rec = character.rigs?.[rigId];
+  const relPath = rec?.filePath || `rigs/${rigId}.json`;
+  const { abs } = resolveVaultAssetFile(vaultRoot, characterId, relPath);
+  if (!fs.existsSync(abs)) {
+    throw new AssetError('RIG_NOT_FOUND', `Rig "${rigId}" not found for character "${characterId}"`, { characterId, rigId });
+  }
+  if (rec?.sha256 && sha256BufferOrFile(abs) !== rec.sha256) {
+    throw new AssetError('RIG_HASH_MISMATCH', `Rig "${rigId}" SHA-256 mismatch on disk`, { characterId, rigId });
+  }
+  return JSON.parse(fs.readFileSync(abs, 'utf8'));
+}
+
 function loadCharacterPackMutable(vaultRoot, characterId) {
   const charDir = resolveCharacterDir(vaultRoot, characterId);
   const p = path.join(charDir, 'character.json');
@@ -412,6 +647,7 @@ export function linkVaultCharacterToProject(projectRoot, vaultRoot, characterId)
   const entry = {
     character_id: pack.character_id,
     name: pack.name,
+    ...(pack.latestPublishedVersion ? { vaultVersion: pack.latestPublishedVersion } : {}),
     face_proportions: pack.proportions || '1:7 anime standard',
     hair: pack.hair || 'Consistent vault hair',
     eyes: pack.eyes || 'Consistent vault eyes',

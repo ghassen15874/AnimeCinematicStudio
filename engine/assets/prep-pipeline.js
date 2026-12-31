@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { decodePngRgba } from '../quality-control/qc-engine.js';
 import { encodePngRgba } from '../transitions/transition-engine.js';
 import { AssetError, ValidationError } from '../core/errors.js';
+import { Skeleton2D } from '../rigging/skeleton-2d.js';
 
 /**
  * Compute SHA-256 hex digest for a raw Buffer or file path.
@@ -532,9 +533,72 @@ export function blitRgbaTransformed(dstRgba, dstW, dstH, src, { x = 0, y = 0, sc
 }
 
 /**
+ * Resolve hierarchical parent-child joint attachments deterministically into flat canvas world coordinates.
+ * Entries without `parent` keep their explicit `{ worldX, worldY }` or `{ x, y }` placement unchanged.
+ */
+export function resolveKinematicHierarchy(partEntries = [], rootOrigin = { x: 0, y: 0 }, { affinePropagation = false } = {}) {
+  if (affinePropagation && partEntries.some(e => e?.id)) {
+    const bones = partEntries.map((e, i) => ({
+      id: e.id || `__idx_${i}`,
+      parent: e.parent || null,
+      x: (e.parent ? (e.offset?.x ?? 0) : (e.worldX ?? (rootOrigin.x + (e.offset?.x ?? 0)))),
+      y: (e.parent ? (e.offset?.y ?? 0) : (e.worldY ?? (rootOrigin.y + (e.offset?.y ?? 0)))),
+      rotationDeg: e.rotationDeg ?? 0,
+      scaleX: e.scale ?? e.scaleX ?? 1,
+      scaleY: e.scale ?? e.scaleY ?? 1
+    }));
+    const skel = new Skeleton2D({ skeletonId: 'KINEMATIC_TEMP', bones });
+    const pose = skel.evaluatePose({});
+    return partEntries.map((entry, idx) => {
+      const id = entry.id || `__idx_${idx}`;
+      const bIdx = skel.boneIndexMap.get(id);
+      const wm = pose.worldMatrices[bIdx];
+      return { ...entry, worldX: wm[4], worldY: wm[5], worldMatrix: [...wm] };
+    });
+  }
+  const byId = new Map();
+  for (const entry of partEntries) {
+    if (entry?.id) byId.set(entry.id, entry);
+  }
+  const resolved = new Map();
+  const visiting = new Set();
+
+  const resolveOne = (entry, idx) => {
+    const key = entry.id || `__idx_${idx}`;
+    if (resolved.has(key)) return resolved.get(key);
+    if (visiting.has(key)) {
+      throw new ValidationError(`Cycle detected in kinematic part hierarchy at "${key}"`);
+    }
+    visiting.add(key);
+
+    let worldX = entry.worldX ?? rootOrigin.x;
+    let worldY = entry.worldY ?? rootOrigin.y;
+    if (entry.parent) {
+      const parentEntry = byId.get(entry.parent);
+      if (!parentEntry) {
+        throw new ValidationError(`Part "${key}" references unknown parent "${entry.parent}"`);
+      }
+      const pPos = resolveOne(parentEntry, -1);
+      worldX = pPos.worldX + (entry.offset?.x ?? 0);
+      worldY = pPos.worldY + (entry.offset?.y ?? 0);
+    } else if (entry.worldX === undefined && entry.offset) {
+      worldX = rootOrigin.x + (entry.offset.x ?? 0);
+      worldY = rootOrigin.y + (entry.offset.y ?? 0);
+    }
+
+    visiting.delete(key);
+    const out = { ...entry, worldX, worldY };
+    resolved.set(key, out);
+    return out;
+  };
+
+  return partEntries.map((entry, idx) => resolveOne(entry, idx));
+}
+
+/**
  * Reconstruct an assembled character PNG from separated prepared body parts + socket attachments.
  */
-export function reconstructCharacterFromParts(partEntries, { width = 960, height = 1200, background = [24, 30, 44, 255] } = {}) {
+export function reconstructCharacterFromParts(partEntries, { width = 960, height = 1200, background = [24, 30, 44, 255], rootOrigin = { x: 0, y: 0 } } = {}) {
   const canvas = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < canvas.length; i += 4) {
     canvas[i] = background[0];
@@ -543,7 +607,8 @@ export function reconstructCharacterFromParts(partEntries, { width = 960, height
     canvas[i + 3] = background[3];
   }
 
-  const ordered = [...partEntries].sort((a, b) => (a.zOrder ?? 0) - (b.zOrder ?? 0));
+  const hierarchical = resolveKinematicHierarchy(partEntries, rootOrigin);
+  const ordered = [...hierarchical].sort((a, b) => (a.zOrder ?? 0) - (b.zOrder ?? 0));
   for (const part of ordered) {
     if (!part.rgba) continue;
     blitRgbaTransformed(canvas, width, height, part.rgba, {

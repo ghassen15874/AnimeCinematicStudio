@@ -3,6 +3,35 @@ import path from 'node:path';
 import { ValidationError } from '../engine/core/errors.js';
 import { atomicWriteJson } from '../engine/core/fs-utils.js';
 
+export const CURRENT_SCHEMA_VERSIONS = Object.freeze({
+  project: 1,
+  script: 1,
+  storyboard: 1,
+  visual_bible: 1,
+  scene: 1,
+  shot: 1,
+  asset_record: 1,
+  asset_manifest: 1,
+  edl: 1,
+  character_pack: 1,
+  character_rig_2d: 1
+});
+
+/**
+ * Normalize legacy documents cleanly to current schemaVersion without mutating caller input.
+ */
+export function migrateDocument(schemaName, doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    throw new ValidationError(`migrateDocument("${schemaName}") requires an object`);
+  }
+  const targetVer = CURRENT_SCHEMA_VERSIONS[schemaName] ?? 1;
+  const copy = structuredClone(doc);
+  if (copy.schemaVersion === undefined) {
+    copy.schemaVersion = targetVer;
+  }
+  return copy;
+}
+
 /**
  * Strict JSON Schema definitions & validator for AnimeCinematicStudio.
  */
@@ -13,6 +42,7 @@ export const SCHEMAS = {
     additionalProperties: false,
     required: ['projectId', 'title', 'width', 'height', 'fps', 'aspectRatio', 'codec', 'colorSpace', 'activeSceneOrder'],
     properties: {
+      schemaVersion: { type: 'integer', minimum: 1 },
       projectId: { type: 'string', pattern: '^[a-zA-Z0-9_-]{3,64}$' },
       title: { type: 'string', minLength: 1 },
       width: { type: 'integer', minimum: 320, maximum: 7680 },
@@ -251,6 +281,7 @@ export const SCHEMAS = {
     additionalProperties: false,
     required: ['scene_id', 'title', 'duration_sec', 'fps', 'width', 'height', 'shots', 'layers', 'camera', 'lighting', 'effects', 'audio'],
     properties: {
+      schemaVersion: { type: 'integer', minimum: 1 },
       scene_id: { type: 'string', pattern: '^SC[0-9]{3,}$' },
       title: { type: 'string', minLength: 1 },
       duration_sec: { type: 'number', exclusiveMinimum: 0, maximum: 1800 },
@@ -333,6 +364,7 @@ export const SCHEMAS = {
     additionalProperties: false,
     required: ['projectId', 'version', 'assets'],
     properties: {
+      schemaVersion: { type: 'integer', minimum: 1 },
       projectId: { type: 'string', pattern: '^[a-zA-Z0-9_-]{3,64}$' },
       version: { type: 'string', minLength: 1 },
       updatedAt: { type: 'string' },
@@ -347,6 +379,7 @@ export const SCHEMAS = {
     required: ['edlId', 'projectId', 'fps', 'clips'],
     properties: {
       schema: { type: 'string' },
+      schemaVersion: { type: 'integer', minimum: 1 },
       edlId: { type: 'string', pattern: '^[A-Za-z0-9_-]{2,64}$' },
       projectId: { type: 'string', pattern: '^[a-zA-Z0-9_-]{3,64}$' },
       fps: { type: 'integer', enum: [24, 30, 60] },
@@ -511,6 +544,149 @@ export const SCHEMAS = {
       totalFrames: { type: 'integer', minimum: 1, maximum: 432000 },
       tracks: { type: 'array', items: { type: 'object' } },
       clips: { type: 'array', items: { type: 'object' } },
+      notes: { type: 'string' }
+    }
+  },
+
+  bone_def: {
+    $id: 'bone_def.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['id'],
+    properties: {
+      id: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      parent: { type: ['string', 'null'], pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      x: { type: 'number' },
+      y: { type: 'number' },
+      rotationDeg: { type: 'number' },
+      scaleX: { type: 'number' },
+      scaleY: { type: 'number' },
+      length: { type: 'number', minimum: 0 },
+      inheritRotation: { type: 'boolean' },
+      inheritScale: { type: 'boolean' },
+      limits: {
+        type: ['object', 'null'],
+        properties: {
+          minDeg: { type: 'number' },
+          maxDeg: { type: 'number' },
+          minScaleX: { type: 'number' },
+          maxScaleX: { type: 'number' },
+          minScaleY: { type: 'number' },
+          maxScaleY: { type: 'number' },
+          minX: { type: 'number' },
+          maxX: { type: 'number' },
+          minY: { type: 'number' },
+          maxY: { type: 'number' }
+        }
+      }
+    }
+  },
+
+  ik_chain_def: {
+    $id: 'ik_chain_def.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['id', 'upperBone', 'lowerBone'],
+    properties: {
+      id: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      type: { type: 'string', enum: ['two_bone'] },
+      upperBone: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      lowerBone: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      effectorBone: { type: ['string', 'null'], pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      upperLength: { type: 'number', exclusiveMinimum: 0 },
+      lowerLength: { type: 'number', exclusiveMinimum: 0 },
+      bendDirection: { type: 'integer', enum: [-1, 1] },
+      lockEffectorRotation: { type: 'boolean' },
+      targetBone: { type: ['string', 'null'] }
+    }
+  },
+
+  skeleton_def: {
+    $id: 'skeleton_def.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['bones'],
+    properties: {
+      skeletonId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      coordinateSpace: { type: 'string', enum: ['y_down', 'y_up'] },
+      bones: { type: 'array', minItems: 1, items: { type: 'object' } },
+      sockets: { type: ['object', 'array'] },
+      ikChains: { type: 'array', items: { type: 'object' } }
+    }
+  },
+
+  mesh_2d: {
+    $id: 'mesh_2d.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['meshId', 'vertices', 'uvs', 'triangles', 'weights'],
+    properties: {
+      meshId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      slotId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      assetId: { type: ['string', 'null'] },
+      src: { type: ['string', 'null'] },
+      filePath: { type: ['string', 'null'] },
+      zIndex: { type: 'number' },
+      deformMode: { type: 'string', enum: ['lbs', 'dqs', 'rigid'] },
+      uvScaleX: { type: 'number', exclusiveMinimum: 0 },
+      uvScaleY: { type: 'number', exclusiveMinimum: 0 },
+      vertices: { type: 'array', minItems: 3 },
+      uvs: { type: 'array', minItems: 3 },
+      triangles: { type: 'array', minItems: 1 },
+      weights: { type: 'array', minItems: 3 },
+      correctives: { type: 'array', items: { type: 'object' } }
+    }
+  },
+
+  rig_slot_def: {
+    $id: 'rig_slot_def.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['slotId'],
+    properties: {
+      slotId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      boneId: { type: ['string', 'null'] },
+      socketId: { type: ['string', 'null'] },
+      meshId: { type: ['string', 'null'] },
+      assetId: { type: ['string', 'null'] },
+      src: { type: ['string', 'null'] },
+      filePath: { type: ['string', 'null'] },
+      width: { type: ['number', 'null'], exclusiveMinimum: 0 },
+      height: { type: ['number', 'null'], exclusiveMinimum: 0 },
+      pivotX: { type: 'number', minimum: 0, maximum: 1 },
+      pivotY: { type: 'number', minimum: 0, maximum: 1 },
+      offsetX: { type: 'number' },
+      offsetY: { type: 'number' },
+      rotationDeg: { type: 'number' },
+      scaleX: { type: 'number' },
+      scaleY: { type: 'number' },
+      opacity: { type: 'number', minimum: 0, maximum: 1 },
+      zIndex: { type: 'number' },
+      visible: { type: 'boolean' },
+      defaultVariant: { type: ['string', 'null'] },
+      variants: { type: 'object' },
+      celClip: { type: ['object', 'null'] }
+    }
+  },
+
+  character_rig_2d: {
+    $id: 'character_rig_2d.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['rigId', 'skeleton'],
+    properties: {
+      schema: { type: 'string' },
+      schemaVersion: { type: 'integer', minimum: 1 },
+      rigId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      characterId: { type: ['string', 'null'], pattern: '^CHAR_[A-Z0-9_]+$' },
+      baseHeightCm: { type: ['number', 'null'], exclusiveMinimum: 0 },
+      width: { type: 'integer', minimum: 32 },
+      height: { type: 'integer', minimum: 32 },
+      skeleton: { type: 'object' },
+      meshes: { type: 'array', items: { type: 'object' } },
+      slots: { type: 'array', items: { type: 'object' } },
+      posePresets: { type: 'object' },
+      hybridCelClip: { type: ['object', 'null'] },
       notes: { type: 'string' }
     }
   }
@@ -688,11 +864,22 @@ function validateLayerOrCharAnimation(item, ptr, issues) {
   if (item.spriteAtlas !== undefined && item.spriteAtlas !== null) {
     validateSpriteAtlasSemantics(item.spriteAtlas, `${ptr}.spriteAtlas`, issues);
   }
+  if (item.rigSpec !== undefined && item.rigSpec !== null) {
+    validateCharacterRigSemantics(item.rigSpec, `${ptr}.rigSpec`, issues);
+  }
   if (Array.isArray(item.keyframes)) {
     item.keyframes.forEach((kf, idx) => {
       const kPtr = `${ptr}.keyframes[${idx}]`;
-      if (!kf || typeof kf !== 'object' || typeof kf.t !== 'number' || !Number.isFinite(kf.t) || kf.t < 0) {
-        issues.push({ path: `${kPtr}.t`, code: 'INVALID_KEYFRAME_TIME', message: `Keyframe time t must be finite number >= 0` });
+      const hasT = kf && typeof kf.t === 'number' && Number.isFinite(kf.t) && kf.t >= 0;
+      const hasFrame = kf && Number.isInteger(kf.frame) && kf.frame >= 0;
+      if (!kf || typeof kf !== 'object' || (!hasT && !hasFrame)) {
+        issues.push({ path: `${kPtr}.t`, code: 'INVALID_KEYFRAME_TIME', message: 'Keyframe requires finite t >= 0 or integer frame >= 0' });
+      }
+      if (kf?.frame !== undefined && (!Number.isInteger(kf.frame) || kf.frame < 0)) {
+        issues.push({ path: `${kPtr}.frame`, code: 'INVALID_KEYFRAME_TIME', message: 'Keyframe integer frame must be >= 0' });
+      }
+      if (kf?.t !== undefined && (typeof kf.t !== 'number' || !Number.isFinite(kf.t) || kf.t < 0)) {
+        issues.push({ path: `${kPtr}.t`, code: 'INVALID_KEYFRAME_TIME', message: 'Keyframe time t must be finite number >= 0' });
       }
       if (kf?.easing !== undefined && !VALID_INTERPOLATIONS.has(kf.easing)) {
         issues.push({ path: `${kPtr}.easing`, code: 'ENUM', message: `Unsupported interpolation "${kf.easing}"` });
@@ -799,6 +986,36 @@ function validateCelXSheetSemantics(xsheetSpec, ptr, issues) {
   });
 }
 
+function validateCharacterRigSemantics(rigSpec, ptr, issues) {
+  validateNode(rigSpec, SCHEMAS.character_rig_2d, ptr, issues);
+  if (!rigSpec || typeof rigSpec !== 'object') return;
+  if (rigSpec.skeleton) {
+    validateNode(rigSpec.skeleton, SCHEMAS.skeleton_def, `${ptr}.skeleton`, issues);
+    if (Array.isArray(rigSpec.skeleton.bones)) {
+      validateUniqueIds(rigSpec.skeleton.bones, 'id', `${ptr}.skeleton.bones`, issues);
+      rigSpec.skeleton.bones.forEach((b, i) => validateNode(b, SCHEMAS.bone_def, `${ptr}.skeleton.bones[${i}]`, issues));
+    }
+    if (Array.isArray(rigSpec.skeleton.ikChains)) {
+      validateUniqueIds(rigSpec.skeleton.ikChains, 'id', `${ptr}.skeleton.ikChains`, issues);
+      rigSpec.skeleton.ikChains.forEach((c, i) => validateNode(c, SCHEMAS.ik_chain_def, `${ptr}.skeleton.ikChains[${i}]`, issues));
+    }
+  }
+  if (Array.isArray(rigSpec.meshes)) {
+    validateUniqueIds(rigSpec.meshes, 'meshId', `${ptr}.meshes`, issues);
+    rigSpec.meshes.forEach((m, i) => validateNode(m, SCHEMAS.mesh_2d, `${ptr}.meshes[${i}]`, issues));
+  }
+  if (Array.isArray(rigSpec.slots)) {
+    validateUniqueIds(rigSpec.slots, 'slotId', `${ptr}.slots`, issues);
+    rigSpec.slots.forEach((s, i) => {
+      validateNode(s, SCHEMAS.rig_slot_def, `${ptr}.slots[${i}]`, issues);
+      if (s?.celClip) validateCelClipSemantics(s.celClip, `${ptr}.slots[${i}].celClip`, issues);
+    });
+  }
+  if (rigSpec.hybridCelClip) {
+    validateCelClipSemantics(rigSpec.hybridCelClip, `${ptr}.hybridCelClip`, issues);
+  }
+}
+
 export function validateDocument(schemaName, doc, { throwOnError = true } = {}) {
   const schema = SCHEMAS[schemaName];
   if (!schema) throw new Error(`Unknown schema "${schemaName}"`);
@@ -824,6 +1041,9 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
   }
   if (schemaName === 'cel_xsheet' && doc) {
     validateCelXSheetSemantics(doc, '$', issues);
+  }
+  if (schemaName === 'character_rig_2d' && doc) {
+    validateCharacterRigSemantics(doc, '$', issues);
   }
   if (schemaName === 'asset_record' && doc?.atlas) {
     validateSpriteAtlasSemantics(doc.atlas, '$.atlas', issues);

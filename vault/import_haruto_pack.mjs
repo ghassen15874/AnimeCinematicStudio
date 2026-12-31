@@ -9,6 +9,7 @@ import {
   loadImageRgba,
   chromaMatteRgba,
   detectConnectedRegions,
+  resolveKinematicHierarchy,
   reconstructCharacterFromParts,
   buildVisualContactSheet
 } from '../engine/index.js';
@@ -18,6 +19,104 @@ const STUDIO_ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT_ROOT = path.join(STUDIO_ROOT, 'vault');
 const STAGING_DIR = path.join(VAULT_ROOT, 'staging', 'CHAR_HARUTO');
 const CHAR_ID = 'CHAR_HARUTO';
+
+/**
+ * Single authoritative kinematic assembly specification (Phase 1 corrected):
+ * - Reconciles character.json attachment sockets with full_body_reconstructed.png transforms.
+ * - Preserves 6.20 head-to-body ratio (head/hair 0.87, torso 1.00 without chest bloat, legs 1.00..1.02).
+ * - Corrects zOrder (head behind torso collar, upper_arm over lower_arm, lower_leg over foot).
+ * - Matches approved turnarounds/front.png A-pose limb angles (+-21deg arms, +-2.8deg legs).
+ */
+export const HARUTO_KINEMATIC_HIERARCHY = [
+  { id: 'torso',       parent: null,          offset: { x: 520, y: 734 },   scale: 1.00, rotationDeg: 0,    zOrder: 40, notes: 'Root upper body jacket & turtleneck collar socket' },
+  { id: 'hips',        parent: 'torso',       offset: { x: 0,   y: 8 },     scale: 0.86, rotationDeg: 0,    zOrder: 33, notes: 'Pelvis waistband aligned flush inside undershirt/jacket waist (16.5% H < jacket)' },
+  { id: 'head',        parent: 'torso',       offset: { x: 0,   y: -240 },  scale: 0.87, rotationDeg: 0,    zOrder: 38, notes: 'Neck peg seated solidly inside torso turtleneck collar (z=38 < 40)' },
+  { id: 'hair_back',   parent: 'head',        offset: { x: 0,   y: -86 },   scale: 0.87, rotationDeg: 0,    zOrder: 18, notes: 'Back crown silhouette behind head & neck' },
+  { id: 'hair_front',  parent: 'head',        offset: { x: 0,   y: -104 },  scale: 0.87, rotationDeg: 0,    zOrder: 52, notes: 'Spiky front bangs with cyan lock framing forehead' },
+  { id: 'upper_arm_r', parent: 'torso',       offset: { x: -84, y: -184 },  scale: 0.86, rotationDeg: 21,   zOrder: 36, notes: 'Right sleeve root tucked cleanly at torso shoulder seam (A-pose)' },
+  { id: 'upper_arm_l', parent: 'torso',       offset: { x: 84,  y: -184 },  scale: 0.86, rotationDeg: -21,  zOrder: 36, notes: 'Left sleeve root tucked cleanly at torso shoulder seam (A-pose)' },
+  { id: 'lower_arm_r', parent: 'upper_arm_r', offset: { x: -64, y: 92 },    scale: 0.78, rotationDeg: 21,   zOrder: 31, notes: 'Right elbow socket tucked behind upper_arm (z=31 < 36)' },
+  { id: 'lower_arm_l', parent: 'upper_arm_l', offset: { x: 64,  y: 92 },    scale: 0.78, rotationDeg: -21,  zOrder: 31, notes: 'Left elbow socket tucked behind upper_arm; wristband integral' },
+  { id: 'hand_r',      parent: 'lower_arm_r', offset: { x: -60, y: 134 },   scale: 0.50, rotationDeg: 21,   zOrder: 29, notes: 'Right hand aligned behind forearm wrist cuff' },
+  { id: 'hand_l',      parent: 'lower_arm_l', offset: { x: 60,  y: 134 },   scale: 0.50, rotationDeg: -21,  zOrder: 29, notes: 'Left hand aligned behind forearm wrist cuff' },
+  { id: 'upper_leg_r', parent: 'hips',        offset: { x: -46, y: 60 },    scale: 0.98, rotationDeg: 4.2,  zOrder: 26, notes: 'Right hip socket aligned behind pelvis with A-stance angle' },
+  { id: 'upper_leg_l', parent: 'hips',        offset: { x: 46,  y: 60 },    scale: 0.98, rotationDeg: -4.2, zOrder: 26, notes: 'Left hip socket aligned behind pelvis with A-stance angle' },
+  { id: 'lower_leg_r', parent: 'upper_leg_r', offset: { x: -24, y: 252 },   scale: 1.00, rotationDeg: 3.4,  zOrder: 24, notes: 'Right shin angled cleanly for ~10% H ankle separation' },
+  { id: 'lower_leg_l', parent: 'upper_leg_l', offset: { x: 24,  y: 252 },   scale: 1.00, rotationDeg: -3.4, zOrder: 24, notes: 'Left shin angled cleanly for ~10% H ankle separation' },
+  { id: 'foot_r',      parent: 'lower_leg_r', offset: { x: -4,  y: 258 },   scale: 0.86, rotationDeg: 2.0,  zOrder: 20, notes: 'Right sneaker seated behind trouser cuff (z=20 < 24)' },
+  { id: 'foot_l',      parent: 'lower_leg_l', offset: { x: 4,   y: 258 },   scale: 0.86, rotationDeg: -2.0, zOrder: 20, notes: 'Left sneaker seated behind trouser cuff (z=20 < 24)' }
+];
+
+export const HARUTO_REDUNDANT_ACCESSORY_META = {
+  wristband: { parentSocket: 'lower_arm_l', offset: { x: 0, y: 0 }, zOrder: 55, scale: 1.0, rotationDeg: 0, usedInAssembly: false, redundantWith: 'lower_arm_l' },
+  jacket_collar_lapel: { parentSocket: 'torso', offset: { x: 0, y: 0 }, zOrder: 48, scale: 1.0, rotationDeg: 0, usedInAssembly: false, redundantWith: 'torso' }
+};
+
+export function rebuildHarutoReconstructionFromExistingParts(vaultRoot = VAULT_ROOT) {
+  const charDir = path.join(vaultRoot, 'characters', CHAR_ID);
+  const charPath = path.join(charDir, 'character.json');
+  const charDoc = JSON.parse(fs.readFileSync(charPath, 'utf8'));
+
+  const resolvedHierarchy = resolveKinematicHierarchy(HARUTO_KINEMATIC_HIERARCHY);
+  const hierarchyById = new Map(resolvedHierarchy.map(n => [n.id, n]));
+
+  const reconInputs = resolvedHierarchy.map(node => {
+    const meta = charDoc.parts[node.id];
+    const rgbaObj = loadImageRgba(path.join(charDir, meta.filePath));
+    // Reconcile stored character.json attachment sockets with actual reconstruction specs
+    meta.attachment = {
+      parentSocket: node.parent || 'root',
+      offset: { ...node.offset },
+      zOrder: node.zOrder,
+      scale: node.scale,
+      rotationDeg: node.rotationDeg,
+      worldPos: { x: node.worldX, y: node.worldY },
+      usedInAssembly: true
+    };
+    return {
+      id: node.id,
+      parent: node.parent,
+      offset: node.offset,
+      rgba: rgbaObj,
+      pivot: meta.pivot,
+      zOrder: node.zOrder,
+      scale: node.scale,
+      rotationDeg: node.rotationDeg
+    };
+  });
+
+  for (const [accId, accMeta] of Object.entries(HARUTO_REDUNDANT_ACCESSORY_META)) {
+    if (charDoc.parts[accId]) {
+      charDoc.parts[accId].attachment = { ...accMeta };
+      charDoc.parts[accId].overlapNotes = `${accId} already integral on ${accMeta.redundantWith}; preserved cleanly in character.json without double-layering`;
+    }
+  }
+
+  const fullRecon = reconstructCharacterFromParts(reconInputs, {
+    width: 1040,
+    height: 1520,
+    background: [22, 28, 42, 255]
+  });
+  atomicWriteFile(path.join(charDir, 'previews', 'full_body_reconstructed.png'), fullRecon.pngBuffer);
+
+  charDoc.reconstructedPreview = 'previews/full_body_reconstructed.png';
+  charDoc.updatedAt = new Date().toISOString();
+  atomicWriteJson(charPath, charDoc);
+
+  const report = auditCharacterPack(vaultRoot, CHAR_ID);
+  report.generationStatus = {
+    identity: 'generated_and_approved',
+    turnarounds: 'generated_and_prepared (4 views)',
+    expressions: 'generated_and_prepared (6 expressions + closeup)',
+    poses: 'generated_and_prepared (6 locomotion/action poses)',
+    upper_body_parts: 'generated_and_prepared (10 overlap-capped parts)',
+    lower_body_parts: 'generated_and_prepared (9 overlap-capped parts)',
+    full_body_reconstruction: 'phase1_kinematic_assembly_verified (17 assembled + 2 integral accessory records)'
+  };
+  atomicWriteJson(path.join(charDir, 'validation_report.json'), report);
+
+  return { fullRecon, resolvedHierarchy, hierarchyById, report };
+}
 
 function main() {
   const { charDir } = initCharacterPack(VAULT_ROOT, {
@@ -271,45 +370,8 @@ function main() {
   const reconLower = reconstructCharacterFromParts(lowerReconParts, { width: 800, height: 960, background: [22, 28, 42, 255] });
   atomicWriteFile(path.join(charDir, 'previews', 'lower_body_reconstructed.png'), reconLower.pngBuffer);
 
-  // Full-body anatomical reconstruction placing every single joint from hair to sneakers cleanly
-  const partMap = new Map(allPreparedParts.map(p => [p.id, p]));
-  const cx = 520;
-  const waistY = 740;
-  const fullReconSpecs = [
-    { id: 'hair_back',      worldX: cx,       worldY: waistY - 372, scale: 0.88, rot: 0,    zOrder: 18 },
-    { id: 'foot_r',         worldX: cx - 54,  worldY: waistY + 566, scale: 1.00, rot: 0,    zOrder: 22 },
-    { id: 'foot_l',         worldX: cx + 54,  worldY: waistY + 566, scale: 1.00, rot: 0,    zOrder: 22 },
-    { id: 'lower_leg_r',    worldX: cx - 54,  worldY: waistY + 306, scale: 0.98, rot: 0,    zOrder: 24 },
-    { id: 'lower_leg_l',    worldX: cx + 54,  worldY: waistY + 306, scale: 0.98, rot: 0,    zOrder: 24 },
-    { id: 'upper_leg_r',    worldX: cx - 52,  worldY: waistY + 78,  scale: 0.96, rot: 0,    zOrder: 26 },
-    { id: 'upper_leg_l',    worldX: cx + 52,  worldY: waistY + 78,  scale: 0.96, rot: 0,    zOrder: 26 },
-    { id: 'hips',           worldX: cx,       worldY: waistY + 4,   scale: 0.90, rot: 0,    zOrder: 30 },
-    { id: 'upper_arm_r',    worldX: cx - 102, worldY: waistY - 204, scale: 0.78, rot: 4,    zOrder: 34 },
-    { id: 'upper_arm_l',    worldX: cx + 102, worldY: waistY - 204, scale: 0.78, rot: -4,   zOrder: 34 },
-    { id: 'hand_r',         worldX: cx - 142, worldY: waistY + 90,  scale: 0.44, rot: 6,    zOrder: 35 },
-    { id: 'hand_l',         worldX: cx + 142, worldY: waistY + 90,  scale: 0.44, rot: -6,   zOrder: 35 },
-    { id: 'lower_arm_r',    worldX: cx - 128, worldY: waistY - 62,  scale: 0.65, rot: 6,    zOrder: 37 },
-    { id: 'lower_arm_l',    worldX: cx + 128, worldY: waistY - 62,  scale: 0.65, rot: -6,   zOrder: 37 },
-    { id: 'torso',          worldX: cx,       worldY: waistY - 4,   scale: 1.12, rot: 0,    zOrder: 40 },
-    { id: 'head',           worldX: cx,       worldY: waistY - 274, scale: 0.88, rot: 0,    zOrder: 44 },
-    { id: 'hair_front',     worldX: cx,       worldY: waistY - 386, scale: 0.88, rot: 0,    zOrder: 52 }
-  ];
-  const fullRecon = reconstructCharacterFromParts(
-    fullReconSpecs.map(sp => {
-      const p = partMap.get(sp.id);
-      return {
-        rgba: p._obj,
-        worldX: sp.worldX,
-        worldY: sp.worldY,
-        pivot: p.pivot,
-        zOrder: sp.zOrder,
-        scale: sp.scale,
-        rotationDeg: sp.rot
-      };
-    }),
-    { width: 1040, height: 1520, background: [22, 28, 42, 255] }
-  );
-  atomicWriteFile(path.join(charDir, 'previews', 'full_body_reconstructed.png'), fullRecon.pngBuffer);
+  // Full-body anatomical reconstruction using reconciled kinematic hierarchy & uniform proportions
+  const reconMeta = rebuildHarutoReconstructionFromExistingParts(VAULT_ROOT);
 
   // 8. Build Contact Sheets
   const turnSheet = buildVisualContactSheet(
@@ -358,18 +420,8 @@ function main() {
   };
   atomicWriteJson(charPath, charDoc);
 
-  // 9. Run auditCharacterPack to verify 100% rig-part completeness & zero gaps
-  const report = auditCharacterPack(VAULT_ROOT, CHAR_ID);
-  report.generationStatus = {
-    identity: 'generated_and_approved',
-    turnarounds: 'generated_and_prepared (4 views)',
-    expressions: 'generated_and_prepared (6 expressions + closeup)',
-    poses: 'generated_and_prepared (6 locomotion/action poses)',
-    upper_body_parts: 'generated_and_prepared (10 overlap-capped parts)',
-    lower_body_parts: 'generated_and_prepared (9 overlap-capped parts)',
-    full_body_reconstruction: 'verified (17-part hierarchical assembly)'
-  };
-  atomicWriteJson(path.join(charDir, 'validation_report.json'), report);
+  // 9. Rebuild full-body reconstruction cleanly on top of finalized character.json + atlases
+  const { report } = rebuildHarutoReconstructionFromExistingParts(VAULT_ROOT);
 
   console.log('CHAR_HARUTO_PACK_SUMMARY=' + JSON.stringify({
     valid: report.valid,
@@ -386,4 +438,17 @@ function main() {
   }));
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  if (process.argv.includes('--reconstruct-only')) {
+    const res = rebuildHarutoReconstructionFromExistingParts(VAULT_ROOT);
+    console.log('HARUTO_PHASE1_RECONSTRUCTION_OK=' + JSON.stringify({
+      valid: res.report.valid,
+      completeForFullRigging: res.report.completeForFullRigging,
+      missingFiles: res.report.missingFiles.length,
+      hashMismatches: res.report.hashMismatches.length,
+      reconstructedSize: `${res.fullRecon.width}x${res.fullRecon.height}`
+    }));
+  } else {
+    main();
+  }
+}

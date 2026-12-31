@@ -11,6 +11,7 @@ import { EdlTimeline } from '../editing/edl-engine.js';
 import { SynchronizedTimeline } from '../editing/av-sync.js';
 import { TransitionEngine } from '../transitions/transition-engine.js';
 import { AssetError, StudioError, ValidationError } from '../core/errors.js';
+import { resolveVaultAssetRef } from '../assets/character-vault.js';
 
 const require = createRequire(import.meta.url);
 const STUDIO_ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -327,19 +328,13 @@ export class DeterministicRenderer {
       return raw;
     }
 
-    // Explicit Vault URI scheme: vault://CHAR_ID/path/to/asset.png OR vault://characters/CHAR_ID/...
+    // Explicit Vault URI scheme: vault://CHAR_ID[@v001]/path/to/asset.png OR vault://characters/CHAR_ID/...
     if (raw.startsWith('vault://')) {
       if (!this.vaultRoot) {
         throw new AssetError('VAULT_UNAVAILABLE', `Cannot resolve vault URI "${raw}" without a configured vaultRoot`, { raw });
       }
-      const rawRel = raw.slice('vault://'.length).replace(/^\/+/, '');
-      assertCleanRelativePath(rawRel);
-      const vaultCandidateRel = rawRel.startsWith('characters/') ? rawRel : `characters/${rawRel}`;
-      const directCandidate = path.resolve(this.vaultRoot, rawRel);
-      const charCandidate = path.resolve(this.vaultRoot, vaultCandidateRel);
-      const chosen = fs.existsSync(charCandidate) ? charCandidate : directCandidate;
-      const { rel } = resolveConfinedFile(chosen, this.vaultRoot, 'VAULT');
-      return `/__vault__/${rel.split('/').map(encodeURIComponent).join('/')}`;
+      const { vaultRel } = resolveVaultAssetRef(this.vaultRoot, raw);
+      return `/__vault__/${vaultRel.split('/').map(encodeURIComponent).join('/')}`;
     }
 
     if (typeof raw === 'string' && (raw.includes('\0') || raw.includes('\\'))) {
@@ -466,11 +461,58 @@ export class DeterministicRenderer {
       return next;
     };
 
+    const resolveRigSpec = (rigSpec) => {
+      if (!rigSpec || typeof rigSpec !== 'object') return rigSpec;
+      const next = { ...rigSpec };
+      if (Array.isArray(next.meshes)) {
+        next.meshes = next.meshes.map(m => {
+          const bound = m.assetId ? bindMap.get(m.assetId) : null;
+          if (!(m.assetId || m.src || m.filePath)) return m;
+          const resolvedSrc = this._resolveDiskOrUrlSource(m, bound);
+          return resolvedSrc ? { ...m, src: resolvedSrc } : m;
+        });
+      }
+      if (Array.isArray(next.slots)) {
+        next.slots = next.slots.map(s => {
+          const out = { ...s };
+          const bound = s.assetId ? bindMap.get(s.assetId) : null;
+          if (s.assetId || s.src || s.filePath) {
+            const resolvedSrc = this._resolveDiskOrUrlSource(s, bound);
+            if (resolvedSrc) out.src = resolvedSrc;
+          }
+          if (s.variants && typeof s.variants === 'object') {
+            const nextVars = {};
+            for (const [k, v] of Object.entries(s.variants)) {
+              if (typeof v === 'string') {
+                nextVars[k] = this._resolveDiskOrUrlSource({ src: v }, null) || v;
+              } else if (v && typeof v === 'object') {
+                const vb = v.assetId ? bindMap.get(v.assetId) : null;
+                const rs = this._resolveDiskOrUrlSource(v, vb);
+                nextVars[k] = rs ? { ...v, src: rs } : v;
+              } else {
+                nextVars[k] = v;
+              }
+            }
+            out.variants = nextVars;
+          }
+          if (s.celClip) out.celClip = resolveCelClip(s.celClip);
+          return out;
+        });
+      }
+      if (next.hybridCelClip) {
+        next.hybridCelClip = resolveCelClip(next.hybridCelClip);
+      }
+      return next;
+    };
+
     const resolveLayerList = (list = []) => list.map(layer => {
       const bound = layer.assetId ? bindMap.get(layer.assetId) : (layer.asset_id ? bindMap.get(layer.asset_id) : null);
       let nextLayer = layer;
       if (layer.celClip) {
         nextLayer = { ...nextLayer, celClip: resolveCelClip(layer.celClip) };
+      }
+      if (layer.rigSpec) {
+        nextLayer = { ...nextLayer, rigSpec: resolveRigSpec(layer.rigSpec) };
       }
       const needsSource = Boolean(nextLayer.assetId || nextLayer.asset_id || nextLayer.src || nextLayer.filePath || nextLayer.file_path);
       if (!needsSource) return nextLayer;
@@ -646,6 +688,7 @@ export class DeterministicRenderer {
       stageAudit: {
         visibleLayers: browserEval.visibleLayers,
         svgCelLayers: browserEval.svgCelLayers,
+        rigLayers: browserEval.rigLayers || [],
         zeroBoundsLayers: browserEval.zeroBoundsLayers
       }
     }, {
@@ -672,6 +715,7 @@ export class DeterministicRenderer {
       stageAudit: {
         visibleLayers: browserEval.visibleLayers,
         svgCelLayers: browserEval.svgCelLayers,
+        rigLayers: browserEval.rigLayers || [],
         zeroBoundsLayers: browserEval.zeroBoundsLayers
       },
       assetReadiness: browserEval.assetReadiness,

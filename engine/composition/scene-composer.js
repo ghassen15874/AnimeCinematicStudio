@@ -181,6 +181,18 @@ export class SceneComposition {
               cacheGroup: 'cel'
             });
           }
+        } else if (layer.compiledRig) {
+          for (const dep of layer.compiledRig.collectAssetDependencies()) {
+            const bound = dep.assetId ? this.assetMap.get(dep.assetId) : null;
+            const resolvedSrc = dep.src || bound?.src || bound?.file_path || null;
+            registerSourceSpec(dep.assetKey, resolvedSrc, {
+              pinned: dep.pinned,
+              cacheGroup: dep.cacheGroup
+            });
+          }
+          if (layer.compiledRig.hybridCelClip && !layer.compiledRig.hybridCelClip.pinned) {
+            this.hasCelAssets = true;
+          }
         } else {
           const assetKey = layer.assetId || layer.filePath || layer.src;
           if (assetKey) {
@@ -247,6 +259,18 @@ export class SceneComposition {
       const layers = rt.compositor2D.evaluateLayers(evalT, { fps: this.fps, frameIndex: fIdx });
       for (const l of layers) {
         if (!l.visible) continue;
+        if (l.compiledRig) {
+          if (l.rigEvaluation?.mode === 'cel_drawing' && l.rigEvaluation.celAsset) {
+            const ck = l.rigEvaluation.celAsset.assetId || l.rigEvaluation.celAsset.src;
+            if (ck) ids.push(ck);
+          } else if (l.rigEvaluation?.renderList) {
+            for (const item of l.rigEvaluation.renderList) {
+              const ik = item.assetId || item.src;
+              if (ik) ids.push(ik);
+            }
+          }
+          continue;
+        }
         const key = l.assetId || l.filePath || l.src;
         if (key) ids.push(key);
       }
@@ -334,6 +358,21 @@ export class SceneComposition {
     if (strictAssetReadiness) {
       for (const layer of layers2D) {
         if (!layer.visible) continue;
+        if (layer.rigEvaluation) {
+          const rigKeys = layer.rigEvaluation.mode === 'cel_drawing'
+            ? [layer.rigEvaluation.celAsset?.assetId || layer.rigEvaluation.celAsset?.src].filter(Boolean)
+            : (layer.rigEvaluation.renderList || []).map(it => it.assetId || it.src).filter(Boolean);
+          for (const rk of rigKeys) {
+            const st = this.assetLoader.getStatus(rk);
+            if (!st || st.status !== 'ready') {
+              throw new AssetError('ASSET_NOT_READY', `Required rig asset "${rk}" is in state "${st?.status || 'unregistered'}" at seek(${t})`, {
+                assetId: rk,
+                status: st?.status || 'unregistered'
+              });
+            }
+          }
+          continue;
+        }
         const key = layer.assetId || layer.filePath || layer.src;
         if (key) {
           const st = this.assetLoader.getStatus(key);
