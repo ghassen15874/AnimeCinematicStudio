@@ -146,6 +146,20 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
       el.dataset.rigId = plane.rigId || '';
       el.dataset.hybridMode = plane.rigEvaluation.mode;
       el.dataset.activeSlots = (plane.rigEvaluation.renderList || []).map(r => r.slotId).join(',');
+      if (plane.rigEvaluation.facialEvaluation) {
+        const f = plane.rigEvaluation.facialEvaluation;
+        el.dataset.facialState = JSON.stringify({
+          facialRigId: f.facialRigId,
+          expression: f.expression,
+          eyeOpenL: Number(f.eyeOpenL.toFixed(3)),
+          eyeOpenR: Number(f.eyeOpenR.toFixed(3)),
+          gaze: f.gaze,
+          activeViseme: f.activeViseme,
+          visemeLocked: f.visemeLocked
+        });
+      } else {
+        delete el.dataset.facialState;
+      }
       return;
     }
 
@@ -413,6 +427,7 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
           rigId: layerEl?.dataset.rigId || null,
           hybridMode: layerEl?.dataset.hybridMode || null,
           activeSlots: layerEl?.dataset.activeSlots ? layerEl.dataset.activeSlots.split(',').filter(Boolean) : [],
+          facialState: layerEl?.dataset.facialState ? JSON.parse(layerEl.dataset.facialState) : null,
           bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
         };
       });

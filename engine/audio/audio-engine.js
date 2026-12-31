@@ -195,6 +195,70 @@ export class AudioTimelineEngine {
     this.baseDir = options.baseDir ? path.resolve(options.baseDir) : null;
     this.tracks = [];
     this._wavCache = new Map();
+    this.ducking = this._normalizeDuckingConfig(options.ducking || { enabled: false });
+  }
+
+  _normalizeDuckingConfig(cfg = {}) {
+    const enabled = Boolean(cfg.enabled);
+    const duckGain = cfg.duckGain !== undefined
+      ? Math.max(0, Math.min(1, cfg.duckGain))
+      : (cfg.duckGainDb !== undefined
+        ? Math.max(0, Math.min(1, Math.pow(10, cfg.duckGainDb / 20)))
+        : 0.35);
+    const attackSamples = cfg.attackSamples !== undefined
+      ? Math.max(0, Math.round(cfg.attackSamples))
+      : (cfg.attackFrames !== undefined
+        ? Math.max(0, Math.round(cfg.attackFrames * this.samplesPerFrame))
+        : Math.round(2 * this.samplesPerFrame));
+    const releaseSamples = cfg.releaseSamples !== undefined
+      ? Math.max(0, Math.round(cfg.releaseSamples))
+      : (cfg.releaseFrames !== undefined
+        ? Math.max(0, Math.round(cfg.releaseFrames * this.samplesPerFrame))
+        : Math.round(6 * this.samplesPerFrame));
+    return {
+      enabled,
+      triggerTypes: Array.isArray(cfg.triggerTypes) ? [...cfg.triggerTypes] : ['dialogue', 'narration'],
+      targetTypes: Array.isArray(cfg.targetTypes) ? [...cfg.targetTypes] : ['music', 'ambience'],
+      duckGain,
+      attackSamples,
+      releaseSamples
+    };
+  }
+
+  configureDucking(cfg = {}) {
+    this.ducking = this._normalizeDuckingConfig({ enabled: true, ...cfg });
+    return this.ducking;
+  }
+
+  getDuckingGainAtSample(trackType, globalSample) {
+    if (!this.ducking?.enabled || !this.ducking.targetTypes.includes(trackType)) {
+      return 1.0;
+    }
+    const { triggerTypes, duckGain, attackSamples, releaseSamples } = this.ducking;
+    let maxDuckAmount = 0;
+
+    for (const tr of this.tracks) {
+      if (!triggerTypes.includes(tr.type) || !this.isTrackActive(tr)) continue;
+      for (const c of tr.clips) {
+        if (globalSample >= c.startSample && globalSample < c.endSample) {
+          maxDuckAmount = 1;
+          break;
+        }
+        if (attackSamples > 0 && globalSample >= c.startSample - attackSamples && globalSample < c.startSample) {
+          const t = (globalSample - (c.startSample - attackSamples)) / attackSamples;
+          const ease = t * t * (3 - 2 * t);
+          if (ease > maxDuckAmount) maxDuckAmount = ease;
+        }
+        if (releaseSamples > 0 && globalSample >= c.endSample && globalSample < c.endSample + releaseSamples) {
+          const t = (globalSample - c.endSample) / releaseSamples;
+          const ease = 1 - t * t * (3 - 2 * t);
+          if (ease > maxDuckAmount) maxDuckAmount = ease;
+        }
+      }
+      if (maxDuckAmount >= 1) break;
+    }
+
+    return 1.0 - maxDuckAmount * (1.0 - duckGain);
   }
 
   _resolveFilePath(src) {
@@ -409,12 +473,14 @@ export class AudioTimelineEngine {
         if (globalSample >= clip.startSample && globalSample < clip.endSample) {
           const offset = globalSample - clip.startSample;
           const fade = evalFadeWeight(offset, clip.clipSamples, clip.fadeInSamples, clip.fadeOutSamples, clip.fadeCurve);
+          const duck = this.getDuckingGainAtSample(track.type, globalSample);
           activeTracks.push({
             trackId: track.trackId,
             type: track.type,
             clipId: clip.clipId,
             sourceSample: clip.inSample + offset,
-            effectiveGain: Number((track.gain * clip.gain * fade).toFixed(6))
+            duckingGain: Number(duck.toFixed(6)),
+            effectiveGain: Number((track.gain * clip.gain * fade * duck).toFixed(6))
           });
         }
       }
@@ -457,9 +523,11 @@ export class AudioTimelineEngine {
         const bps = wavInfo.bitsPerSample;
         const ch = wavInfo.channels;
         for (let i = 0; i < count; i++) {
+          const absSample = winStart + i;
           const clipPos = (winStart - clip.startSample) + i;
           const fade = evalFadeWeight(clipPos, clip.clipSamples, clip.fadeInSamples, clip.fadeOutSamples, clip.fadeCurve);
-          const gain = track.gain * clip.gain * fade;
+          const duck = this.getDuckingGainAtSample(track.type, absSample);
+          const gain = track.gain * clip.gain * fade * duck;
 
           let sL = 0;
           let sR = 0;

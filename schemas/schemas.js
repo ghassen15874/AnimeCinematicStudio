@@ -14,7 +14,9 @@ export const CURRENT_SCHEMA_VERSIONS = Object.freeze({
   asset_manifest: 1,
   edl: 1,
   character_pack: 1,
-  character_rig_2d: 1
+  character_rig_2d: 1,
+  facial_rig_2d: 1,
+  viseme_track: 1
 });
 
 /**
@@ -270,6 +272,7 @@ export const SCHEMAS = {
       audio: { type: 'object' },
       emotional_purpose: { type: 'string', minLength: 1 },
       xsheet: { type: ['object', 'null'] },
+      visemeTrack: { type: ['object', 'null'] },
       asset_refs: { type: 'array', uniqueItems: true, items: { type: 'string', pattern: '^AST_[A-Z0-9_]{3,64}$' } },
       approval_status: { type: 'string', enum: ['draft', 'pending_review', 'approved', 'rejected'] }
     }
@@ -687,6 +690,73 @@ export const SCHEMAS = {
       slots: { type: 'array', items: { type: 'object' } },
       posePresets: { type: 'object' },
       hybridCelClip: { type: ['object', 'null'] },
+      facialRig: { type: ['object', 'null'] },
+      visemeTrack: { type: ['object', 'null'] },
+      notes: { type: 'string' }
+    }
+  },
+
+  viseme_track: {
+    $id: 'viseme_track.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['trackId', 'events'],
+    properties: {
+      schema: { type: 'string' },
+      schemaVersion: { type: 'integer', minimum: 1 },
+      trackId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      characterId: { type: ['string', 'null'], pattern: '^CHAR_[A-Z0-9_]+$' },
+      language: { type: 'string', enum: ['ar', 'en', 'ja', 'auto'] },
+      sourceType: { type: 'string', enum: ['forced_aligner', 'text_rule', 'manual', 'coarse_amplitude_draft'] },
+      draftWarning: { type: 'string' },
+      fps: { type: 'integer', enum: [24, 30, 60] },
+      minHoldFrames: { type: 'integer', minimum: 1, maximum: 24 },
+      startFrame: { type: 'integer', minimum: 0 },
+      endFrame: { type: 'integer', minimum: 0 },
+      events: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['startFrame', 'endFrame', 'viseme'],
+          properties: {
+            startFrame: { type: 'integer', minimum: 0 },
+            endFrame: { type: 'integer', minimum: 1 },
+            viseme: { type: 'string', enum: ['X', 'M', 'A', 'I', 'U', 'E', 'O', 'FV', 'TH_L'] },
+            phoneme: { type: ['string', 'null'] },
+            word: { type: ['string', 'null'] },
+            locked: { type: 'boolean' }
+          }
+        }
+      }
+    }
+  },
+
+  facial_rig_2d: {
+    $id: 'facial_rig_2d.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['facialRigId'],
+    properties: {
+      schema: { type: 'string' },
+      schemaVersion: { type: 'integer', minimum: 1 },
+      facialRigId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      characterId: { type: ['string', 'null'], pattern: '^CHAR_[A-Z0-9_]+$' },
+      headBoneId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      headSocketId: { type: ['string', 'null'], pattern: '^[a-zA-Z0-9_.:-]{1,64}$' },
+      zIndexBase: { type: 'number' },
+      fps: { type: 'integer', enum: [24, 30, 60] },
+      defaultExpression: { type: 'string', minLength: 1 },
+      defaultGaze: { type: 'object' },
+      eyes: { type: 'object' },
+      brows: { type: 'object' },
+      mouth: { type: 'object' },
+      blink: { type: 'object' },
+      blinkOverrides: { type: 'array', items: { type: 'object' } },
+      expressions: { type: 'object' },
+      expressionTrack: { type: 'array', items: { type: 'object' } },
+      gazeTrack: { type: 'array', items: { type: 'object' } },
+      overlays: { type: 'object' },
+      visemeTrack: { type: ['object', 'null'] },
       notes: { type: 'string' }
     }
   }
@@ -867,6 +937,12 @@ function validateLayerOrCharAnimation(item, ptr, issues) {
   if (item.rigSpec !== undefined && item.rigSpec !== null) {
     validateCharacterRigSemantics(item.rigSpec, `${ptr}.rigSpec`, issues);
   }
+  if (item.facialRig !== undefined && item.facialRig !== null) {
+    validateNode(item.facialRig, SCHEMAS.facial_rig_2d, `${ptr}.facialRig`, issues);
+  }
+  if (item.visemeTrack !== undefined && item.visemeTrack !== null) {
+    validateNode(item.visemeTrack, SCHEMAS.viseme_track, `${ptr}.visemeTrack`, issues);
+  }
   if (Array.isArray(item.keyframes)) {
     item.keyframes.forEach((kf, idx) => {
       const kPtr = `${ptr}.keyframes[${idx}]`;
@@ -1014,6 +1090,12 @@ function validateCharacterRigSemantics(rigSpec, ptr, issues) {
   if (rigSpec.hybridCelClip) {
     validateCelClipSemantics(rigSpec.hybridCelClip, `${ptr}.hybridCelClip`, issues);
   }
+  if (rigSpec.facialRig) {
+    validateNode(rigSpec.facialRig, SCHEMAS.facial_rig_2d, `${ptr}.facialRig`, issues);
+  }
+  if (rigSpec.visemeTrack) {
+    validateNode(rigSpec.visemeTrack, SCHEMAS.viseme_track, `${ptr}.visemeTrack`, issues);
+  }
 }
 
 export function validateDocument(schemaName, doc, { throwOnError = true } = {}) {
@@ -1021,6 +1103,14 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
   if (!schema) throw new Error(`Unknown schema "${schemaName}"`);
   const issues = [];
   validateNode(doc, schema, '$', issues);
+
+  if (schemaName === 'viseme_track' && doc?.events) {
+    doc.events.forEach((ev, idx) => {
+      if (ev && Number.isInteger(ev.startFrame) && Number.isInteger(ev.endFrame) && ev.endFrame <= ev.startFrame) {
+        issues.push({ path: `$.events[${idx}].endFrame`, code: 'INVALID_EVENT_RANGE', message: `endFrame (${ev.endFrame}) must exceed startFrame (${ev.startFrame})` });
+      }
+    });
+  }
 
   if (schemaName === 'sprite_atlas' && doc) {
     validateSpriteAtlasSemantics(doc, '$', issues);
@@ -1065,6 +1155,7 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
     (doc.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.layers[${j}]`, issues));
     (doc.character_positioning || []).forEach((cp, j) => validateLayerOrCharAnimation(cp, `$.character_positioning[${j}]`, issues));
     if (doc.xsheet) validateCelXSheetSemantics(doc.xsheet, '$.xsheet', issues);
+    if (doc.visemeTrack) validateNode(doc.visemeTrack, SCHEMAS.viseme_track, '$.visemeTrack', issues);
   }
   if (schemaName === 'scene' && doc) {
     (doc.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.layers[${j}]`, issues));
@@ -1076,6 +1167,7 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
         (sh?.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.shots[${i}].layers[${j}]`, issues));
         (sh?.character_positioning || []).forEach((cp, j) => validateLayerOrCharAnimation(cp, `$.shots[${i}].character_positioning[${j}]`, issues));
         if (sh?.xsheet) validateCelXSheetSemantics(sh.xsheet, `$.shots[${i}].xsheet`, issues);
+        if (sh?.visemeTrack) validateNode(sh.visemeTrack, SCHEMAS.viseme_track, `$.shots[${i}].visemeTrack`, issues);
       });
     }
   }

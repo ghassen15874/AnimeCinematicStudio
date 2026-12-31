@@ -253,10 +253,13 @@ export class Compositor2D {
     }
 
     const compiledCelClip = layerSpec.celClip ? compileCelClip(layerSpec.celClip) : null;
-    const compiledRig = layerSpec.rigSpec ? compileCharacterRig2D({
+    const mergedRigSpec = layerSpec.rigSpec ? {
       ...layerSpec.rigSpec,
-      ...(compiledCelClip ? { hybridCelClip: compiledCelClip } : {})
-    }) : null;
+      ...(compiledCelClip ? { hybridCelClip: compiledCelClip } : {}),
+      ...(layerSpec.facialRig ? { facialRig: layerSpec.facialRig } : {}),
+      ...(layerSpec.visemeTrack ? { visemeTrack: layerSpec.visemeTrack } : {})
+    } : null;
+    const compiledRig = mergedRigSpec ? compileCharacterRig2D(mergedRigSpec) : null;
     const rawSvgMarkup = layerSpec.svgContent || compiledCelClip?.svgContent || null;
     let sanitizedSvg = null;
     if (rawSvgMarkup) {
@@ -385,7 +388,12 @@ export class Compositor2D {
       if (layer.compiledRig) {
         const rigOverrides = {
           ...(state.rigPose || {}),
-          poseName: (state.pose && state.pose !== 'idle') ? state.pose : state.rigPose?.poseName
+          poseName: (state.pose && state.pose !== 'idle') ? state.pose : state.rigPose?.poseName,
+          ...(state.expression && state.expression !== 'default' ? { expression: state.expression } : {}),
+          ...(state.gaze ? { gaze: state.gaze } : {}),
+          ...(state.viseme ? { viseme: state.viseme } : {}),
+          ...(state.visemeTrack ? { visemeTrack: state.visemeTrack } : {}),
+          ...(state.facial ? { facial: state.facial } : {})
         };
         if (celEval) {
           rigOverrides.hybridEval = celEval;
@@ -428,6 +436,7 @@ export class Compositor2D {
         celIsHold: celEval?.isHold ?? false,
         rigId: layer.compiledRig?.rigId || null,
         rigEvaluation: rigEval,
+        facialEvaluation: rigEval?.facialEvaluation || null,
         svgContent: layer.svgContent || null,
         svgGroupId: activeSvgGroupId,
         renderQuality: layer.renderQuality || 'high',
@@ -617,6 +626,17 @@ export function buildLayerDrawList(evaluatedLayers, { width = 1920, height = 108
         });
       } else {
         for (const sub of layer.rigEvaluation.renderList || []) {
+          if (sub.kind === 'facial_rig') {
+            items.push({
+              ...baseItem,
+              slotId: sub.slotId,
+              kind: 'facial_rig',
+              opacity: baseItem.opacity * (sub.opacity ?? 1),
+              subZIndex: sub.zIndex ?? 0,
+              facialEvaluation: sub.facialEvaluation
+            });
+            continue;
+          }
           items.push({
             ...baseItem,
             slotId: sub.slotId,

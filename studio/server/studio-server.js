@@ -19,6 +19,12 @@ import { EdlTimeline } from '../../engine/editing/edl-engine.js';
 import { SynchronizedTimeline } from '../../engine/editing/av-sync.js';
 import { TransitionEngine } from '../../engine/transitions/transition-engine.js';
 import { AudioTimelineEngine } from '../../engine/audio/audio-engine.js';
+import {
+  generateVisemeTrackFromText,
+  importForcedAlignment,
+  applyManualVisemeEdits,
+  evaluateVisemeAtFrame
+} from '../../engine/audio/lipsync-engine.js';
 import { DeterministicRenderer } from '../../engine/renderer/deterministic-renderer.js';
 import {
   compileXSheet,
@@ -379,6 +385,91 @@ export class StudioWorkspaceController {
       label: `xsheet:${sceneId}:${action}`,
       execute: () => applySceneSnapshot(nextScene),
       undo: () => applySceneSnapshot(prevScene)
+    });
+  }
+
+  getShotVisemeTrack(sceneId, shotId = null, trackId = null) {
+    const loaded = this.requireActiveProject();
+    const { config } = loadScene(loaded.root, sceneId);
+    const shot = shotId ? config.shots.find(s => s.shot_id === shotId) : config.shots[0];
+    if (!shot) throw new ValidationError(`Shot "${shotId}" not found in scene "${sceneId}"`);
+    const layers = (Array.isArray(shot.layers) && shot.layers.length > 0) ? shot.layers : (config.layers || []);
+    const rigLayer = layers.find(l => l.type === 'character_rig_2d' && (!trackId || l.visemeTrack?.trackId === trackId || l.rigSpec?.visemeTrack?.trackId === trackId || l.rigSpec?.facialRig?.visemeTrack?.trackId === trackId));
+    const visemeTrack = rigLayer?.visemeTrack || rigLayer?.rigSpec?.visemeTrack || rigLayer?.rigSpec?.facialRig?.visemeTrack || shot.visemeTrack || null;
+    return { sceneId, shotId: shot.shot_id, layerId: rigLayer?.id || null, visemeTrack };
+  }
+
+  mutateShotVisemeTrack(payload) {
+    const loaded = this.requireActiveProject();
+    const sceneId = payload?.sceneId;
+    if (!sceneId) throw new ValidationError('Lipsync mutation requires sceneId');
+    const sceneFile = path.join(loaded.root, 'scenes', sceneId, 'scene.json');
+    const { config } = loadScene(loaded.root, sceneId);
+    const prevScene = JSON.parse(JSON.stringify(config));
+    const nextScene = JSON.parse(JSON.stringify(config));
+    const shot = payload.shotId ? nextScene.shots.find(s => s.shot_id === payload.shotId) : nextScene.shots[0];
+    if (!shot) throw new ValidationError(`Shot "${payload.shotId}" not found in scene "${sceneId}"`);
+
+    const layers = (Array.isArray(shot.layers) && shot.layers.length > 0) ? shot.layers : (nextScene.layers || []);
+    const rigLayer = payload.layerId
+      ? layers.find(l => l.id === payload.layerId)
+      : layers.find(l => l.type === 'character_rig_2d');
+
+    const fps = nextScene.fps || loaded.project.fps || 24;
+    const action = payload.action;
+    let updatedTrack = null;
+
+    if (action === 'generate_from_text') {
+      updatedTrack = generateVisemeTrackFromText({
+        text: payload.text,
+        language: payload.language || 'auto',
+        trackId: payload.trackId || rigLayer?.visemeTrack?.trackId || `VISEME_${shot.shot_id}`,
+        characterId: payload.characterId || rigLayer?.characterId || null,
+        startFrame: payload.startFrame ?? 0,
+        durationFrames: payload.durationFrames ?? Math.max(12, Math.round((shot.duration_sec || 2) * fps)),
+        fps,
+        minHoldFrames: payload.minHoldFrames ?? 2
+      });
+    } else if (action === 'import_alignment') {
+      updatedTrack = importForcedAlignment(payload.alignmentPayload, {
+        trackId: payload.trackId || rigLayer?.visemeTrack?.trackId || `VISEME_${shot.shot_id}`,
+        characterId: payload.characterId || rigLayer?.characterId || null,
+        language: payload.language || 'en',
+        fps,
+        startFrame: payload.startFrame ?? 0,
+        minHoldFrames: payload.minHoldFrames ?? 2
+      });
+    } else if (action === 'edit_range') {
+      const existing = rigLayer?.visemeTrack || rigLayer?.rigSpec?.visemeTrack || rigLayer?.rigSpec?.facialRig?.visemeTrack || shot.visemeTrack;
+      if (!existing) throw new ValidationError(`No existing visemeTrack found on shot "${shot.shot_id}"`);
+      updatedTrack = applyManualVisemeEdits(existing, payload.edits || [
+        { startFrame: payload.startFrame, endFrame: payload.endFrame, viseme: payload.viseme, locked: payload.locked ?? true }
+      ]);
+    } else {
+      throw new ValidationError(`Unknown lipsync action "${action}"`);
+    }
+
+    validateDocument('viseme_track', updatedTrack);
+    if (rigLayer) {
+      rigLayer.visemeTrack = updatedTrack;
+      if (rigLayer.rigSpec) rigLayer.rigSpec.visemeTrack = updatedTrack;
+      if (rigLayer.rigSpec?.facialRig) rigLayer.rigSpec.facialRig.visemeTrack = updatedTrack;
+    } else {
+      shot.visemeTrack = updatedTrack;
+    }
+    validateDocument('scene', nextScene);
+
+    const applySnapshot = (docSnapshot) => {
+      atomicWriteJson(sceneFile, docSnapshot);
+      this._clearPreviewCache();
+      this._previewSceneCacheId = null;
+      this._emitEvent('lipsync_updated', { sceneId, shotId: shot.shot_id, action });
+      return this.getShotVisemeTrack(sceneId, shot.shot_id);
+    };
+    return this.history.execute({
+      label: `lipsync:${sceneId}:${shot.shot_id}:${action}`,
+      execute: () => applySnapshot(nextScene),
+      undo: () => applySnapshot(prevScene)
     });
   }
 
@@ -966,6 +1057,17 @@ export async function startStudioServer(options = {}) {
       if (pathname === '/api/xsheet/mutate' && req.method === 'POST') {
         const body = await readJsonBody(req);
         return sendJson(res, 200, controller.mutateSceneXSheet(body));
+      }
+
+      if (pathname === '/api/lipsync' && req.method === 'GET') {
+        const sceneId = parsedUrl.searchParams.get('sceneId') || '';
+        const shotId = parsedUrl.searchParams.get('shotId') || null;
+        return sendJson(res, 200, controller.getShotVisemeTrack(sceneId, shotId));
+      }
+
+      if (pathname === '/api/lipsync/mutate' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, controller.mutateShotVisemeTrack(body));
       }
 
       if (pathname === '/api/history/status' && req.method === 'GET') {

@@ -3,6 +3,7 @@ import { Skeleton2D, decomposeMat2D, createMat2D, multiplyMat2D, transformPoint2
 import { DeformableMesh2D, deformMesh, drawDeformedMeshCanvas2D, rasterizeDeformedMeshRgba } from '../animation/mesh-deformer.js';
 import { compileCelClip } from '../animation/cel-sheet.js';
 import { computeImageDrawRect } from '../render2d/compositor-2d.js';
+import { compileFacialRig2D, renderFacialRigIntoRgbaBuffer, renderFacialRigToCanvas2D } from '../facial/facial-rig.js';
 
 /**
  * Character-agnostic Hybrid 2D Skeletal Rig + Deformable Mesh + Rigid Slot + M9.3 Cel Controller.
@@ -126,6 +127,8 @@ export class CharacterRig2D {
 
     // Optional character-level hybrid cel clip (authoritative M9.3 switch between skeletal mode vs unique action cel drawings)
     this.hybridCelClip = rigSpec.hybridCelClip ? compileCelClip(rigSpec.hybridCelClip) : null;
+    this.facialRig = rigSpec.facialRig ? compileFacialRig2D(rigSpec.facialRig) : null;
+    this.visemeTrack = rigSpec.visemeTrack || null;
   }
 
   /**
@@ -163,6 +166,11 @@ export class CharacterRig2D {
     if (this.hybridCelClip) {
       for (const exp of this.hybridCelClip.exposures) {
         pushDep(exp.assetId, exp.src || exp.filePath, { pinned: Boolean(this.hybridCelClip.pinned), cacheGroup: 'cel' });
+      }
+    }
+    if (this.facialRig) {
+      for (const dep of this.facialRig.collectAssetDependencies()) {
+        pushDep(dep.assetId, dep.src, { pinned: dep.pinned, cacheGroup: dep.cacheGroup });
       }
     }
     return deps;
@@ -319,6 +327,35 @@ export class CharacterRig2D {
       }
     }
 
+    let facialEvaluation = null;
+    if (this.facialRig) {
+      let headWorldMatrix = [1, 0, 0, 1, 0, 0];
+      if (this.facialRig.headSocketId && poseState.socketMatrices.has(this.facialRig.headSocketId)) {
+        headWorldMatrix = poseState.socketMatrices.get(this.facialRig.headSocketId);
+      } else if (this.facialRig.headBoneId && this.skeleton.boneIndexMap.has(this.facialRig.headBoneId)) {
+        const hIdx = this.skeleton.boneIndexMap.get(this.facialRig.headBoneId);
+        headWorldMatrix = poseState.worldMatrices[hIdx];
+      }
+      facialEvaluation = this.facialRig.evaluateAtFrame(safeFrame, {
+        headWorldMatrix,
+        visemeTrack: overrides.visemeTrack || this.visemeTrack,
+        expression: overrides.expression || overrides.facial?.expression || null,
+        gaze: overrides.gaze || overrides.facial?.gaze || null,
+        blinkOverrides: overrides.blinkOverrides || overrides.facial?.blinkOverrides,
+        viseme: overrides.viseme || overrides.facial?.viseme || null,
+        eyeOpenL: overrides.eyeOpenL ?? overrides.facial?.eyeOpenL,
+        eyeOpenR: overrides.eyeOpenR ?? overrides.facial?.eyeOpenR,
+        overlayMultipliers: overrides.overlayMultipliers || overrides.facial?.overlayMultipliers
+      });
+      renderItems.push({
+        slotId: '__facial__',
+        kind: 'facial_rig',
+        zIndex: this.facialRig.zIndexBase,
+        opacity: 1,
+        facialEvaluation
+      });
+    }
+
     renderItems.sort((a, b) => a.zIndex - b.zIndex);
 
     return {
@@ -326,6 +363,7 @@ export class CharacterRig2D {
       frameIndex: safeFrame,
       mode: 'skeletal_mesh',
       drawingId: null,
+      facialEvaluation,
       poseState: {
         worldMatrices: poseState.worldMatrices.map(m => [...m]),
         ikResults: new Map(poseState.ikResults)
@@ -400,6 +438,10 @@ export function renderCharacterRig2DRgba(evaluatedRig, rgbaAssetMap, {
   }
 
   for (const item of evaluatedRig.renderList) {
+    if (item.kind === 'facial_rig') {
+      renderFacialRigIntoRgbaBuffer(item.facialEvaluation, rgbaAssetMap, out, width, height, offsetX, offsetY);
+      continue;
+    }
     const img = lookupImg(item.assetId, item.src);
     if (item.kind === 'mesh') {
       rasterizeDeformedMeshRgba(item.mesh, item.positions, img, out, width, height, {
@@ -505,6 +547,10 @@ export function renderCharacterRig2DToCanvas2D(ctx, evaluatedRig, imageMap, { bo
   }
 
   for (const item of evaluatedRig.renderList) {
+    if (item.kind === 'facial_rig') {
+      renderFacialRigToCanvas2D(ctx, item.facialEvaluation, imageMap);
+      continue;
+    }
     const { img, iw, ih } = lookupImg(item.assetId, item.src);
     ctx.save();
     ctx.globalAlpha = item.opacity;
