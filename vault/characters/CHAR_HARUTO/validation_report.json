@@ -1,0 +1,393 @@
+{
+  "schema": "character_validation_report/v1",
+  "character_id": "CHAR_HARUTO",
+  "generatedAt": "2026-12-31T17:47:02.455Z",
+  "valid": true,
+  "completeForFullRigging": true,
+  "counts": {
+    "originals": 6,
+    "turnarounds": 4,
+    "expressions": 7,
+    "parts": 19,
+    "poses": 7,
+    "atlases": 5
+  },
+  "missingViews": [],
+  "missingExpressions": [],
+  "missingParts": [],
+  "missingFiles": [],
+  "hashMismatches": [],
+  "qualityFailures": [],
+  "assetRecords": [
+    {
+      "group": "turnarounds",
+      "id": "front",
+      "filePath": "turnarounds/front.png",
+      "width": 347,
+      "height": 690,
+      "sha256": "151f02e81ed7624424f266e73c9593ed646199b0f3fe36e03f6c5086a3369d29",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9487
+    },
+    {
+      "group": "turnarounds",
+      "id": "side",
+      "filePath": "turnarounds/side.png",
+      "width": 130,
+      "height": 687,
+      "sha256": "50b03acefdbd74cf4cafa85420552de14b5d26668cac4e47c280a33a4add78f3",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9191
+    },
+    {
+      "group": "turnarounds",
+      "id": "back",
+      "filePath": "turnarounds/back.png",
+      "width": 324,
+      "height": 688,
+      "sha256": "ef43181d8ecc7587bf6f1306d461b5ed9e5f54fc9d9487a599d89d4f290d8bde",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9536
+    },
+    {
+      "group": "turnarounds",
+      "id": "three_quarter",
+      "filePath": "turnarounds/three_quarter.png",
+      "width": 210,
+      "height": 694,
+      "sha256": "62c79a02a8dda0e75b743ac98ee8111951d4f3f535ed727f5f5ca70226832fe0",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9471
+    },
+    {
+      "group": "expressions",
+      "id": "identity_closeup",
+      "filePath": "expressions/identity_closeup.png",
+      "width": 630,
+      "height": 706,
+      "sha256": "4b4351d1de9a20b271a689bbfd458ee4c85631708b67bd360dc8ac7b584ed8fd",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9356
+    },
+    {
+      "group": "expressions",
+      "id": "neutral",
+      "filePath": "expressions/neutral.png",
+      "width": 337,
+      "height": 362,
+      "sha256": "4df8b611c2a0e9c545d7e45a8eac929413bfe599cf6aa87ccaa5cb1b5d8c694a",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9229
+    },
+    {
+      "group": "expressions",
+      "id": "happy",
+      "filePath": "expressions/happy.png",
+      "width": 337,
+      "height": 362,
+      "sha256": "c72d5d86f51f7986246cabf6da2fe84acfc5243abf089d328c2bc52ed49c4c32",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9121
+    },
+    {
+      "group": "expressions",
+      "id": "angry",
+      "filePath": "expressions/angry.png",
+      "width": 338,
+      "height": 362,
+      "sha256": "657b66a47cfbfa8538c4b7a350550535f475633f857d021dc5315c4efa0faa02",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9093
+    },
+    {
+      "group": "expressions",
+      "id": "sad",
+      "filePath": "expressions/sad.png",
+      "width": 337,
+      "height": 357,
+      "sha256": "a9dc88a117cb0317a5a3c7a710e74c4e5b4d6f8ce743004d999d33dc85a954b4",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9182
+    },
+    {
+      "group": "expressions",
+      "id": "surprised",
+      "filePath": "expressions/surprised.png",
+      "width": 338,
+      "height": 358,
+      "sha256": "f8ea33ccaf45d37003f146fec39ed7d8d8b9bdb8f99331dec1f8f1f1ab97f9b1",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9158
+    },
+    {
+      "group": "expressions",
+      "id": "determined",
+      "filePath": "expressions/determined.png",
+      "width": 338,
+      "height": 357,
+      "sha256": "9ef89060e7d9aa531ed7dd296104f14cb382588b276aeebc09a24d8137b094f0",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9212
+    },
+    {
+      "group": "parts",
+      "id": "hips",
+      "filePath": "parts/hips.png",
+      "width": 252,
+      "height": 198,
+      "sha256": "feb69f5d3f24ba5b7f715475a300120e4eb0d16c06a9b6653cc478eabee11ce5",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 1
+    },
+    {
+      "group": "parts",
+      "id": "upper_leg_r",
+      "filePath": "parts/upper_leg_r.png",
+      "width": 123,
+      "height": 325,
+      "sha256": "0f9e5ae0acef2189508639413214869a7268aff25b3fe1411ee7e86bd6c0babd",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 1
+    },
+    {
+      "group": "parts",
+      "id": "upper_leg_l",
+      "filePath": "parts/upper_leg_l.png",
+      "width": 123,
+      "height": 325,
+      "sha256": "578e874e8df29e2bf04d2beb51569b46ff8151e1150fa62ec49063e969d60c7d",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 1
+    },
+    {
+      "group": "parts",
+      "id": "wristband",
+      "filePath": "parts/wristband.png",
+      "width": 86,
+      "height": 60,
+      "sha256": "ef24fa63eabed8178eda32c0ecfb25d5767fe9175dd64f53687646da5f2df2e4",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.5967
+    },
+    {
+      "group": "parts",
+      "id": "jacket_collar_lapel",
+      "filePath": "parts/jacket_collar_lapel.png",
+      "width": 136,
+      "height": 288,
+      "sha256": "76c9d12fd1483a30194594d9992699e6a32fd061b6aedb75c6729f90ee6c8fd1",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8008
+    },
+    {
+      "group": "parts",
+      "id": "lower_leg_r",
+      "filePath": "parts/lower_leg_r.png",
+      "width": 105,
+      "height": 316,
+      "sha256": "8e8cbc0165c8114995ea20ba4161fbab2a808782d33e809d8f2ba9a24836b5c7",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 1
+    },
+    {
+      "group": "parts",
+      "id": "lower_leg_l",
+      "filePath": "parts/lower_leg_l.png",
+      "width": 104,
+      "height": 316,
+      "sha256": "c782724b94faa0510de63c0000c099dfd3538cc6a8169fe5d81677e8b278e29a",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 1
+    },
+    {
+      "group": "parts",
+      "id": "foot_r",
+      "filePath": "parts/foot_r.png",
+      "width": 137,
+      "height": 139,
+      "sha256": "acbe9c4e6f3a87ce0070a91dd3c065b042f591cf5064958d536b321aa53ff5ed",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8214
+    },
+    {
+      "group": "parts",
+      "id": "foot_l",
+      "filePath": "parts/foot_l.png",
+      "width": 136,
+      "height": 139,
+      "sha256": "fd4279329e6e4afc5c639757f6966901c0841ced9cb0ac5663809c15a0931db8",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8206
+    },
+    {
+      "group": "parts",
+      "id": "head",
+      "filePath": "parts/head.png",
+      "width": 169,
+      "height": 267,
+      "sha256": "04f2159ded01bd0a0ba17ce87c29a83fe89f56b864997d37582c2c3fe3c1fa78",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9112
+    },
+    {
+      "group": "parts",
+      "id": "hair_front",
+      "filePath": "parts/hair_front.png",
+      "width": 219,
+      "height": 234,
+      "sha256": "7aa48cf659aacf76cc18ee6861a4870876f6e0c9b2d14a853acee18f21b064dd",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9451
+    },
+    {
+      "group": "parts",
+      "id": "hair_back",
+      "filePath": "parts/hair_back.png",
+      "width": 223,
+      "height": 243,
+      "sha256": "b6e326c62ba8c6891215d1e6969d567bea0df17073a1fcf1b08c9dd8c3aabaee",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9671
+    },
+    {
+      "group": "parts",
+      "id": "torso",
+      "filePath": "parts/torso.png",
+      "width": 226,
+      "height": 314,
+      "sha256": "c459ef64d60c1b2e80ff5900ca58f170b8004097eac553efb1f99a9558eb3a9e",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9726
+    },
+    {
+      "group": "parts",
+      "id": "upper_arm_l",
+      "filePath": "parts/upper_arm_l.png",
+      "width": 122,
+      "height": 264,
+      "sha256": "b78684b3de29ec67cad61f98526e382a3ff266209c3822a6ca2dc9839246d7dc",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9253
+    },
+    {
+      "group": "parts",
+      "id": "upper_arm_r",
+      "filePath": "parts/upper_arm_r.png",
+      "width": 121,
+      "height": 265,
+      "sha256": "aa6dfaa9ab28771cd298d548bd2306e15283067c0fe80e7e7986bd09b6e5dce7",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9289
+    },
+    {
+      "group": "parts",
+      "id": "lower_arm_l",
+      "filePath": "parts/lower_arm_l.png",
+      "width": 78,
+      "height": 296,
+      "sha256": "654a3762deacb8cac3acdfdf2eff12cebe4e3ff212aa8b58f9544bfacab3166d",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8776
+    },
+    {
+      "group": "parts",
+      "id": "lower_arm_r",
+      "filePath": "parts/lower_arm_r.png",
+      "width": 78,
+      "height": 296,
+      "sha256": "ff9f226dac7429b9ec8202314659e65fbaf6fbcba32b638a48aa7eae0793077b",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8998
+    },
+    {
+      "group": "parts",
+      "id": "hand_r",
+      "filePath": "parts/hand_r.png",
+      "width": 146,
+      "height": 214,
+      "sha256": "7599f61d9092f7476f5c5101825307df2a8197cb1fa02c142cca2747ac6eabbd",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8821
+    },
+    {
+      "group": "parts",
+      "id": "hand_l",
+      "filePath": "parts/hand_l.png",
+      "width": 146,
+      "height": 214,
+      "sha256": "4c0496d2f153c49fd01ed091d45b8f705367cbb0a4dd73530197f2a13afe7939",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8784
+    },
+    {
+      "group": "poses",
+      "id": "identity_full",
+      "filePath": "poses/identity_full.png",
+      "width": 347,
+      "height": 690,
+      "sha256": "11670348f95538928cecb473cba181adb5af3587d964078175b53b6f93401e11",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9456
+    },
+    {
+      "group": "poses",
+      "id": "standing",
+      "filePath": "poses/standing.png",
+      "width": 123,
+      "height": 382,
+      "sha256": "8a61e5d5b7af6fb618eb85966618f83821804a9e31e6326c9fb430449d87595b",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9431
+    },
+    {
+      "group": "poses",
+      "id": "walking",
+      "filePath": "poses/walking.png",
+      "width": 163,
+      "height": 378,
+      "sha256": "8d6532bf645a01ccec4007f52bc5a18055c773804a9a6df16e8f961328bb395c",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9141
+    },
+    {
+      "group": "poses",
+      "id": "running",
+      "filePath": "poses/running.png",
+      "width": 260,
+      "height": 349,
+      "sha256": "54c000e4fba60f49b2d8267461e10bd2b4d2168d673c75e2e64434db05f7661a",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8994
+    },
+    {
+      "group": "poses",
+      "id": "jumping",
+      "filePath": "poses/jumping.png",
+      "width": 266,
+      "height": 389,
+      "sha256": "55adb7687ff02eab7cc15266a2ae10a8dc14990af545f0dcf7c9fa7448024332",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.8994
+    },
+    {
+      "group": "poses",
+      "id": "landing",
+      "filePath": "poses/landing.png",
+      "width": 264,
+      "height": 327,
+      "sha256": "80d73b21ebed9e63a43f280f774605af78789ea6b7696a709bfaca2db58642c4",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9315
+    },
+    {
+      "group": "poses",
+      "id": "dynamic_action",
+      "filePath": "poses/dynamic_action.png",
+      "width": 327,
+      "height": 319,
+      "sha256": "8b91eeceaebdbcfa3b955293decee3e72e5a16603b93f8ded0e016ab5290b730",
+      "haloFringeRatio": 0,
+      "paletteMatchRatio": 0.9305
+    }
+  ]
+}

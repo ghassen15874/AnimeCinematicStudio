@@ -1,0 +1,91 @@
+{
+  "atlasAssetId": "AST_CHAR_HARUTO_PARTS_UPPER_ATLAS",
+  "imageWidth": 1024,
+  "imageHeight": 569,
+  "pivot": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "frames": {
+    "torso": {
+      "x": 4,
+      "y": 4,
+      "width": 226,
+      "height": 314,
+      "pivotX": 0.5,
+      "pivotY": 0.82
+    },
+    "lower_arm_l": {
+      "x": 234,
+      "y": 4,
+      "width": 78,
+      "height": 296,
+      "pivotX": 0.5,
+      "pivotY": 0.12
+    },
+    "lower_arm_r": {
+      "x": 316,
+      "y": 4,
+      "width": 78,
+      "height": 296,
+      "pivotX": 0.5,
+      "pivotY": 0.12
+    },
+    "head": {
+      "x": 398,
+      "y": 4,
+      "width": 169,
+      "height": 267,
+      "pivotX": 0.5,
+      "pivotY": 0.88
+    },
+    "upper_arm_r": {
+      "x": 571,
+      "y": 4,
+      "width": 121,
+      "height": 265,
+      "pivotX": 0.66,
+      "pivotY": 0.16
+    },
+    "upper_arm_l": {
+      "x": 696,
+      "y": 4,
+      "width": 122,
+      "height": 264,
+      "pivotX": 0.34,
+      "pivotY": 0.16
+    },
+    "hair_back": {
+      "x": 4,
+      "y": 322,
+      "width": 223,
+      "height": 243,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "hair_front": {
+      "x": 231,
+      "y": 322,
+      "width": 219,
+      "height": 234,
+      "pivotX": 0.5,
+      "pivotY": 0.55
+    },
+    "hand_r": {
+      "x": 454,
+      "y": 322,
+      "width": 146,
+      "height": 214,
+      "pivotX": 0.5,
+      "pivotY": 0.16
+    },
+    "hand_l": {
+      "x": 604,
+      "y": 322,
+      "width": 146,
+      "height": 214,
+      "pivotX": 0.5,
+      "pivotY": 0.16
+    }
+  }
+}

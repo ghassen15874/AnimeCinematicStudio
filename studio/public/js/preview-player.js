@@ -25,6 +25,7 @@ export class PreviewPlayer {
     this.currentFrame = 0;
     this.quality = 'medium';
     this.syncAudio = true;
+    this.loop = false;
     this.playing = false;
 
     this._playTimer = null;
@@ -49,6 +50,10 @@ export class PreviewPlayer {
   setSyncAudio(enabled) {
     this.syncAudio = Boolean(enabled);
     if (!this.syncAudio) this._stopAudio();
+  }
+
+  setLoop(enabled) {
+    this.loop = Boolean(enabled);
   }
 
   _updateReadouts(meta = null) {
@@ -139,10 +144,14 @@ export class PreviewPlayer {
 
     const stepTick = async () => {
       if (!this.playing) return;
-      const nextFrame = this.currentFrame + 1;
+      let nextFrame = this.currentFrame + 1;
       if (nextFrame >= this.totalFrames) {
-        this.stop(playBtnEl);
-        return;
+        if (this.loop) {
+          nextFrame = 0;
+        } else {
+          this.stop(playBtnEl);
+          return;
+        }
       }
       await this.seekFrame(nextFrame);
       if (this.playing) {

@@ -1,0 +1,74 @@
+{
+  "atlasAssetId": "AST_CHAR_HARUTO_EXPRESSIONS_ATLAS",
+  "imageWidth": 1024,
+  "imageHeight": 1803,
+  "pivot": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "frames": {
+    "identity_closeup": {
+      "x": 4,
+      "y": 4,
+      "width": 630,
+      "height": 706,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "neutral_closeup"
+    },
+    "angry": {
+      "x": 638,
+      "y": 4,
+      "width": 338,
+      "height": 362,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "angry"
+    },
+    "neutral": {
+      "x": 4,
+      "y": 714,
+      "width": 337,
+      "height": 362,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "neutral"
+    },
+    "happy": {
+      "x": 345,
+      "y": 714,
+      "width": 337,
+      "height": 362,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "happy"
+    },
+    "surprised": {
+      "x": 4,
+      "y": 1080,
+      "width": 338,
+      "height": 358,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "surprised"
+    },
+    "determined": {
+      "x": 346,
+      "y": 1080,
+      "width": 338,
+      "height": 357,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "determined"
+    },
+    "sad": {
+      "x": 4,
+      "y": 1442,
+      "width": 337,
+      "height": 357,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "expression": "sad"
+    }
+  }
+}

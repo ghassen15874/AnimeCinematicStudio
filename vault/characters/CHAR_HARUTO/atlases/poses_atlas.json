@@ -1,0 +1,65 @@
+{
+  "atlasAssetId": "AST_CHAR_HARUTO_POSES_ATLAS",
+  "imageWidth": 1024,
+  "imageHeight": 728,
+  "pivot": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "frames": {
+    "jumping": {
+      "x": 4,
+      "y": 4,
+      "width": 266,
+      "height": 389,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "jumping"
+    },
+    "standing": {
+      "x": 274,
+      "y": 4,
+      "width": 123,
+      "height": 382,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "standing"
+    },
+    "walking": {
+      "x": 401,
+      "y": 4,
+      "width": 163,
+      "height": 378,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "walking"
+    },
+    "running": {
+      "x": 568,
+      "y": 4,
+      "width": 260,
+      "height": 349,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "running"
+    },
+    "landing": {
+      "x": 4,
+      "y": 397,
+      "width": 264,
+      "height": 327,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "landing"
+    },
+    "dynamic_action": {
+      "x": 272,
+      "y": 397,
+      "width": 327,
+      "height": 319,
+      "pivotX": 0.5,
+      "pivotY": 0.96,
+      "pose": "dynamic_action"
+    }
+  }
+}

@@ -1,10 +1,11 @@
-import { buildSceneTimeline, frameToTime } from '../timeline/timeline.js';
+import { buildSceneTimeline, frameToTime, timeToFrame } from '../timeline/timeline.js';
+import { compileXSheet } from '../animation/cel-sheet.js';
 import { CameraController, resolveShotCinematography } from '../camera/camera-controller.js';
 import { Compositor2D, COMPOSITING_STAGES } from '../render2d/compositor-2d.js';
 import { MultiPlane25D } from '../render25d/multiplane-25d.js';
 import { EffectsEngine } from '../effects/effects-engine.js';
 import { WebGLManager } from '../webgl/webgl-manager.js';
-import { AssetReadinessManager } from '../assets/runtime-loader.js';
+import { AssetReadinessManager, DEFAULT_CEL_LRU_CAPACITY } from '../assets/runtime-loader.js';
 import { deepFreeze } from '../core/freeze.js';
 import { AssetError, StudioError, ValidationError } from '../core/errors.js';
 
@@ -34,12 +35,17 @@ export class SceneComposition {
       this.assetMap.set(b.asset_id, b);
     }
 
-    this.assetLoader = new AssetReadinessManager({
-      imageLoader: options.imageLoader,
-      maxCacheEntries: options.maxCacheEntries ?? Infinity,
-      onEvict: options.onAssetEvict
-    });
+    this.lookaheadFrames = Number.isInteger(options.lookaheadFrames) && options.lookaheadFrames >= 0
+      ? options.lookaheadFrames
+      : 4;
+    this.hasCelAssets = false;
+
     const requiredAssetSources = [];
+    const registerSourceSpec = (assetKey, src, meta = {}) => {
+      requiredAssetSources.push({ assetId: assetKey, src, ...meta });
+    };
+
+    const sceneXSheet = config.xsheet ? compileXSheet(config.xsheet) : null;
 
     this._shotRuntimes = new Map();
     for (const slot of this.timeline.slots) {
@@ -81,10 +87,18 @@ export class SceneComposition {
         handheld: synthCam.handheld || null
       });
 
+      const shotXSheet = sh.xsheet ? compileXSheet(sh.xsheet) : sceneXSheet;
+      const boundClipIds = new Set();
+
       const rawLayers = [
         ...(Array.isArray(sh.layers) && sh.layers.length > 0 ? sh.layers : config.layers || []).map(l => {
           const bound = l.assetId ? this.assetMap.get(l.assetId) : null;
-          return (bound?.atlas && !l.spriteAtlas) ? { ...l, spriteAtlas: bound.atlas } : l;
+          let nextLayer = (bound?.atlas && !l.spriteAtlas) ? { ...l, spriteAtlas: bound.atlas } : { ...l };
+          if (!nextLayer.celClip && nextLayer.clipId && shotXSheet?.clips.has(nextLayer.clipId)) {
+            nextLayer.celClip = shotXSheet.clips.get(nextLayer.clipId);
+          }
+          if (nextLayer.celClip?.clipId) boundClipIds.add(nextLayer.celClip.clipId);
+          return nextLayer;
         }),
         ...((sh.character_positioning || []).map((cp, idx) => {
           const bound = cp.asset_id ? this.assetMap.get(cp.asset_id) : null;
@@ -121,16 +135,27 @@ export class SceneComposition {
         }))
       ];
 
-      for (const layer of rawLayers) {
-        const assetKey = layer.assetId || layer.filePath || layer.src;
-        if (assetKey) {
-          const bound = layer.assetId ? this.assetMap.get(layer.assetId) : null;
-          const resolvedSrc = layer.src || bound?.src || bound?.file_path || layer.filePath;
-          if (resolvedSrc) {
-            requiredAssetSources.push({ assetId: assetKey, src: resolvedSrc });
-          } else {
-            // Register missing source explicitly so readiness catches broken asset refs
-            this.assetLoader.registerAssetSource(assetKey, null);
+      // Auto-materialize any X-sheet clips not explicitly attached to a layer
+      if (shotXSheet) {
+        for (const tr of shotXSheet.tracks) {
+          for (const clip of tr.clips) {
+            if (boundClipIds.has(clip.clipId)) continue;
+            boundClipIds.add(clip.clipId);
+            rawLayers.push({
+              id: `xsheet_${clip.clipId}`,
+              type: clip.celType === 'svg_groups' ? 'svg_cel' : 'cel_sequence',
+              stage: 'characters',
+              clipId: clip.clipId,
+              celClip: clip,
+              svgContent: clip.svgContent || null,
+              characterId: clip.characterId || null,
+              zIndex: 50 + (clip.layerOrder ?? tr.layerOrder ?? 0),
+              depthZ: 0,
+              fit: 'contain',
+              anchorX: 0.5,
+              anchorY: 0.5,
+              visible: tr.visible && clip.visible
+            });
           }
         }
       }
@@ -141,6 +166,33 @@ export class SceneComposition {
         fps: this.fps,
         layers: rawLayers
       });
+
+      for (const layer of compositor2D.layers) {
+        if (layer.celClip) {
+          const clip = layer.celClip;
+          for (const exp of clip.exposures) {
+            const key = exp.assetId || exp.filePath || exp.src;
+            if (!key) continue;
+            const bound = exp.assetId ? this.assetMap.get(exp.assetId) : null;
+            const resolvedSrc = exp.src || bound?.src || bound?.file_path || exp.filePath;
+            if (!clip.pinned) this.hasCelAssets = true;
+            registerSourceSpec(key, resolvedSrc || null, {
+              pinned: Boolean(clip.pinned),
+              cacheGroup: 'cel'
+            });
+          }
+        } else {
+          const assetKey = layer.assetId || layer.filePath || layer.src;
+          if (assetKey) {
+            const bound = layer.assetId ? this.assetMap.get(layer.assetId) : null;
+            const resolvedSrc = layer.src || bound?.src || bound?.file_path || layer.filePath;
+            registerSourceSpec(assetKey, resolvedSrc || null, {
+              pinned: true,
+              cacheGroup: 'static'
+            });
+          }
+        }
+      }
 
       const effects = new EffectsEngine(normalizedFx);
 
@@ -153,8 +205,20 @@ export class SceneComposition {
       });
     }
 
+    const uniquePinned = new Set(requiredAssetSources.filter(s => s.pinned).map(s => s.assetId)).size;
+    const defaultCap = this.hasCelAssets
+      ? uniquePinned + (options.celCacheCapacity ?? DEFAULT_CEL_LRU_CAPACITY)
+      : Infinity;
+
+    this.assetLoader = new AssetReadinessManager({
+      imageLoader: options.imageLoader,
+      maxCacheEntries: options.maxCacheEntries ?? defaultCap,
+      lookaheadFrames: this.lookaheadFrames,
+      onEvict: options.onAssetEvict
+    });
+
     for (const srcItem of requiredAssetSources) {
-      this.assetLoader.registerAssetSource(srcItem.assetId, srcItem.src);
+      this.assetLoader.registerAssetSource(srcItem.assetId, srcItem.src, srcItem);
     }
 
     this.multiPlane = new MultiPlane25D({ width: this.width, height: this.height });
@@ -171,9 +235,62 @@ export class SceneComposition {
     this.webgl.initialize();
   }
 
+  getFrameAssetWindow(t, lookaheadFrames = this.lookaheadFrames) {
+    const resolved = this.timeline.resolveShotAtTime(t);
+    if (!resolved) return { frameIndex: 0, requiredIds: [], lookaheadIds: [] };
+    const rt = this._shotRuntimes.get(resolved.shot_id);
+    const frameIndex = resolved.frameIndex;
+
+    const collectAt = (fIdx) => {
+      const ids = [];
+      const evalT = frameToTime(fIdx, this.fps);
+      const layers = rt.compositor2D.evaluateLayers(evalT, { fps: this.fps, frameIndex: fIdx });
+      for (const l of layers) {
+        if (!l.visible) continue;
+        const key = l.assetId || l.filePath || l.src;
+        if (key) ids.push(key);
+      }
+      return ids;
+    };
+
+    const pinnedIds = [];
+    for (const [id, rec] of this.assetLoader.records.entries()) {
+      if (rec.pinned) pinnedIds.push(id);
+    }
+
+    const requiredIds = [...new Set([...pinnedIds, ...collectAt(frameIndex)])];
+    const reqSet = new Set(requiredIds);
+    const lookaheadIds = [];
+    for (let offset = 1; offset <= lookaheadFrames; offset++) {
+      for (const id of collectAt(frameIndex + offset)) {
+        if (!reqSet.has(id) && !lookaheadIds.includes(id)) {
+          lookaheadIds.push(id);
+        }
+      }
+    }
+    return { frameIndex, requiredIds, lookaheadIds };
+  }
+
   async waitUntilReady() {
     if (this.disposed) throw new StudioError('COMPOSITION_DISPOSED', `SceneComposition ${this.scene_id} is disposed`);
-    return await this.assetLoader.ensureAllReady();
+    if (!this.hasCelAssets) {
+      return await this.assetLoader.ensureAllReady();
+    }
+    const win0 = this.getFrameAssetWindow(0, this.lookaheadFrames);
+    return await this.assetLoader.ensurePinnedAndWindowReady(win0.requiredIds, win0.lookaheadIds, {
+      awaitLookahead: true
+    });
+  }
+
+  async prepareAtFrame(frameIndex, options = {}) {
+    return await this.prepareAtTime(frameToTime(frameIndex, this.fps), options);
+  }
+
+  async prepareAtTime(t, options = {}) {
+    if (this.disposed) throw new StudioError('COMPOSITION_DISPOSED', `SceneComposition ${this.scene_id} is disposed`);
+    const lookahead = options.lookaheadFrames ?? this.lookaheadFrames;
+    const win = this.getFrameAssetWindow(t, lookahead);
+    return await this.assetLoader.ensureWindowReady(win.requiredIds, win.lookaheadIds, options);
   }
 
   resolveAudioCuesAtTime(t, shotInfo) {
@@ -211,8 +328,12 @@ export class SceneComposition {
     if (!resolved) return null;
 
     const rt = this._shotRuntimes.get(resolved.shot_id);
+    const camState = rt.camera.evaluate(resolved.localTime);
+    const layers2D = rt.compositor2D.evaluateLayers(resolved.localTime, { fps: this.fps, frameIndex: resolved.frameIndex });
+
     if (strictAssetReadiness) {
-      for (const layer of rt.compositor2D.layers) {
+      for (const layer of layers2D) {
+        if (!layer.visible) continue;
         const key = layer.assetId || layer.filePath || layer.src;
         if (key) {
           const st = this.assetLoader.getStatus(key);
@@ -226,8 +347,6 @@ export class SceneComposition {
       }
     }
 
-    const camState = rt.camera.evaluate(resolved.localTime);
-    const layers2D = rt.compositor2D.evaluateLayers(resolved.localTime, { fps: this.fps });
     const planes25D = this.multiPlane.project(layers2D, camState);
 
     // Cache active shot FX config: never recreate EffectsEngine per frame inside the same shot!

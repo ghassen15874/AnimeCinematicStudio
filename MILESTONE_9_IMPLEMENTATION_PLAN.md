@@ -72,20 +72,26 @@
   - Loose multi-file cel `LRU` cache management is wired in `AssetReadinessManager`, whereas `XSheet` exposure scheduling (`M9.3`), artwork prep/atlas auto-packing (`M9.2`), and Vault storage (`M9.2`) remain **PLANNED** below.
 - **Remaining M9.2 Prerequisites:** Wait for explicit user **GO** before starting `M9.2` (Shared `vault/characters/` resolver + `engine/assets/prep-pipeline.js`).
 
-### M9.2 — Minimum Viable Character Vault & Artwork Preparation Pipeline *(PLANNED — NOT STARTED)*
-- **Goal:** Establish real artwork import, chromakey/defringe prep, turnaround checks, and shared `vault/` storage **before building animation/rig tools**.
-- **Scope:**
-  - Implement `vault/characters/` directory resolver in `engine/assets/asset-registry.js` (`project.vaultRoot` containment) + `character.json` / reusable `poses/` / `clips/` registry.
-  - Implement `engine/assets/prep-pipeline.js` integrating chroma matting, ink-safe edge defringe, alpha-halo audit, auto-trim + pivot metadata extraction, and `<= 2048px` atlas packing (wrapping Node RGBA ops + optional Pillow worker cleanly without new Python envs).
-  - Prepare at least **one full reusable character pack** from real imported artwork (turnaround views, separated limbs/cloth, facial bank, sample action cels) for use in `M9.3`–`M9.7`.
-- **Tests:** `Unit` (trim/pivot math, alpha halo detection, vault confinement) + `Integration` (ingest raw external/chroma character sheet -> packed Vault asset passing `AssetRegistry` + Chromium transparency render).
+### M9.2 — Minimum Viable Character Vault & Artwork Preparation Pipeline **[COMPLETE & VERIFIED — 19/19 PARTS, FULL RECONSTRUCTION, PASS (RIG READY)]**
+- **Implemented Modules & UI:**
+  - `engine/assets/prep-pipeline.js`: Pure-Node PNG / Pillow-backed RGBA loader, spill-suppressed chroma matting (`green`/`magenta`/`white`/`auto`), `trimRgbaBounds()` pivot extraction, `detectConnectedRegions()`, `inspectPreparedQuality()` (`haloFringeRatio`, `paletteMatchRatio`), shelf-packed `<= 2048px` `packSpriteAtlas()`, `reconstructCharacterFromParts()`, and `buildVisualContactSheet()`.
+  - `engine/assets/character-vault.js`: Canonical `vault/characters/CHAR_<ID>/` pack lifecycle (`initCharacterPack`, immutable `archiveOriginalArtwork`, `prepareCharacterAsset`, `buildCharacterAtlas`, `auditCharacterPack` incl. `completeForFullRigging` & `missingParts` gates, and `linkVaultCharacterToProject`), re-exported via `engine/index.js`.
+  - `studio/server/studio-server.js` + `studio/public/` (`index.html`, `api.js`, `app.js`, `studio.css`): Integrated **Vault** tab, Inspector card with palette swatches, live `PASS (RIG READY)` / `PARTIAL` audit badge, `Audit`/`Link` buttons, thumbnail gallery, and Center Monitor click-to-preview.
+- **Complete Original Character Pack Created (`vault/characters/CHAR_HARUTO/` — Haruto Vance):**
+  - Preserved all `6` generated originals untouched in `originals/` (`identity_sheet.jpg`, `turnaround_4view.jpg`, `expressions_3x2.jpg`, `parts_upper_2d.jpg`, `parts_lower_2d.jpg`, `poses_6sheet.jpg`).
+  - Prepared & SHA-256 verified (`haloFringeRatio: 0`, `hashMismatches: []`): `4` turnaround views (`front`, `side`, `back`, `three_quarter`), `7` expressions (`neutral`, `happy`, `angry`, `sad`, `surprised`, `determined`, `identity_closeup`), `7` poses (`standing`, `walking`, `running`, `jumping`, `landing`, `dynamic_action`, `identity_full`), **all `19` overlap-capped body parts** (`10` upper-body: `head`, `hair_front`, `hair_back`, `torso`, `upper_arm_l/r`, `lower_arm_l/r`, `hand_l/r`; `9` lower-body/accessories: `hips`, `upper_leg_l/r`, `lower_leg_l/r`, `foot_l/r`, `wristband`, `jacket_collar_lapel`), `5` bounded atlases (`expressions_atlas` `1024×1803`, `poses_atlas` `1024×728`, `parts_lower_atlas` `1024×476`, `parts_upper_atlas` `1024×569`, `parts_full_atlas` `1024×822`), `6` contact sheets, and `full_body_reconstructed.png` (`1040×1520` 17-part hierarchical assembly).
+  - `auditCharacterPack()` verified `valid: true`, `completeForFullRigging: true`, `missingViews: []`, `missingExpressions: []`, `missingParts: []`.
+- **Tests (All Executed After Final Code Changes):**
+  - `tests/m9/m9_2_vault_prep.test.mjs` (`3 / 3` passing incl. live Chromium Studio Vault UI E2E `previews/m9_2_acceptance/studio_vault_ui_preview.png`), `tests/m9/m9_1_unit.test.mjs` (`4 / 4`), `tests/m9/m9_1_render_acceptance.test.mjs` (`1 / 1`), and `npm run test:all` (`32 / 32` across 14 M1–M8 suites) = **`40 / 40` tests passing across `17` suites**.
 
-### M9.3 — First-Class Frame-by-Frame Cel Engine (`X-Sheet`)
-- **Goal:** Make traditional anime timing & hand-drawn poses first-class.
-- **Scope:**
-  - Implement `engine/animation/cel-sheet.js` (X-sheet exposure compiler for `1s`/`2s`/`3s`, `key_pose` / `breakdown` / `inbetween` / `smear` roles, `hitstopFrames` holds).
-  - Implement `engine/animation/svg-cel.js` / inline `<svg>` frame/group switching + bounded `LRU(24)` PNG sequence streaming.
-- **Tests:** `Unit` (X-sheet interval resolution, hitstop freeze alignment, 12fps vs 24fps quantization) + `Integration` (Chromium real frame-by-frame smear action burst rendered & verified visually with non-sequential seek).
+### M9.3 — First-Class Frame-by-Frame Cel Engine (`X-Sheet`) **[COMPLETE & VERIFIED — 49/49 PASS ACROSS 19 SUITES]**
+- **Implemented Modules & UI:**
+  - `engine/animation/cel-sheet.js` & additive `cel_frame` / `cel_clip` / `cel_xsheet` schemas in `schemas/schemas.js` (`1s`/`2s`/`3s` cadences, holds, drawing reuse, `once`/`clamp`/`loop`/`ping_pong`, integer-frame `evaluateAtFrame` / `getActiveCel` / `getExposureAtFrame` / `getClipDurationFrames`, shared-asset `duplicateCelClip`).
+  - `engine/assets/runtime-loader.js` & `engine/composition/scene-composer.js` & `engine/quality-control/qc-engine.js`: bounded sliding-window preloader (`ensurePinnedAndWindowReady`, `ensureWindowReady`), seek-epoch race cancellation, pinned static layers, and LRU eviction across `30+` PNG cel frames.
+  - `engine/renderer/deterministic-renderer.js`: confined `/__vault__/` route & `vault://` URI resolver rejecting traversal and symlink escapes while preserving external-project Vault access.
+  - `engine/animation/svg-cel.js`, `engine/render2d/compositor-2d.js`, & `engine/composition/browser-stage.js`: sanitized inline `<svg>` `<g data-cel-id>` exclusive visibility switching and deterministic `<canvas class="acs-plane-canvas">` cel rasterization eliminating Chromium Skia tile-cache jitter (`diffPixels: 0`).
+  - `studio/server/studio-server.js` & `studio/public/`: `/api/xsheet` & `/api/xsheet/mutate` persisted directly to `scene.json` (`scene.xsheet` and `shots[*].xsheet`), **X-Sheet** dock tab, sequence importer, exposure editor, clip duplicator, and **Loop** preview control.
+- **Verification:** `tests/m9/m9_3_unit.test.mjs` (`6/6`), `tests/m9/m9_3_render_acceptance.test.mjs` (`3/3`, incl. `CHAR_HARUTO` Vault cel switching, 30-frame bounded `LRU(12)` with `19` evictions, Studio UI E2E), plus full M1–M9.2 regressions (`49/49` passing across `19` suites; `CHAR_HARUTO` `valid: true`, `completeForFullRigging: true`).
 
 ### M9.4 — 2D Skeletal Rigging, Mesh Deformation & Hybrid Cel Switching
 - **Goal:** Fluid continuous acting & secondary motion paired seamlessly with M9.3 cel overrides using real M9.2 Vault artwork.

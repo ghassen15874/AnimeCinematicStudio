@@ -288,11 +288,13 @@ export class QualityControlEngine {
     // Check asset readiness and artwork layer audit before or alongside pixels
     const readiness = input.assetReadiness;
     if (readiness) {
-      if (readiness.failed > 0 || readiness.pending > 0 || readiness.loading > 0) {
+      const incompleteStatic = !readiness.slidingWindow && (readiness.pending > 0 || readiness.loading > 0);
+      const incompleteActiveWindow = Boolean(readiness.slidingWindow) && readiness.activeFrameReady === false;
+      if (readiness.failed > 0 || incompleteStatic || incompleteActiveWindow) {
         blockingErrors.push({
           code: 'ASSET_READINESS_VIOLATION',
           frameIndex,
-          message: `Asset readiness incomplete (ready=${readiness.ready}, failed=${readiness.failed}, pending=${readiness.pending})`,
+          message: `Asset readiness incomplete (ready=${readiness.ready}, failed=${readiness.failed}, pending=${readiness.pending}, evicted=${readiness.evicted ?? 0})`,
           details: readiness
         });
       }

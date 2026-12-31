@@ -7,11 +7,25 @@ import { loadScene, listRegisteredScenes } from '../../engine/core/scene-manager
 import { atomicWriteJson } from '../../engine/core/fs-utils.js';
 import { browseAssets, auditAssets, approveAsset } from '../../engine/assets/asset-registry.js';
 import { getStorageStats } from '../../engine/assets/media-inspector.js';
+import {
+  listVaultCharacters,
+  loadCharacterPack,
+  auditCharacterPack,
+  resolveVaultAssetFile,
+  linkVaultCharacterToProject
+} from '../../engine/assets/character-vault.js';
 import { EdlTimeline } from '../../engine/editing/edl-engine.js';
 import { SynchronizedTimeline } from '../../engine/editing/av-sync.js';
 import { TransitionEngine } from '../../engine/transitions/transition-engine.js';
 import { AudioTimelineEngine } from '../../engine/audio/audio-engine.js';
 import { DeterministicRenderer } from '../../engine/renderer/deterministic-renderer.js';
+import {
+  compileXSheet,
+  createCelClipFromSequence,
+  assignDrawingToExposure,
+  setExposureDuration,
+  duplicateCelClip
+} from '../../engine/animation/cel-sheet.js';
 import { ProductionExporter, inspectFfmpegCapabilities } from '../../engine/export/production-exporter.js';
 import { validateDocument } from '../../schemas/schemas.js';
 import { StudioError, ValidationError } from '../../engine/core/errors.js';
@@ -69,6 +83,7 @@ export class StudioWorkspaceController {
   constructor(options = {}) {
     this.workspaceRoot = path.resolve(options.workspaceRoot || process.cwd());
     this.activeProjectRoot = options.projectRoot ? path.resolve(options.projectRoot) : null;
+    this.defaultVaultRoot = options.vaultRoot ? path.resolve(options.vaultRoot) : path.resolve(this.workspaceRoot, 'vault');
     this.edlRelPath = path.join('production', 'edl.json');
 
     this._sseClients = new Set();
@@ -101,6 +116,24 @@ export class StudioWorkspaceController {
     } finally {
       release();
     }
+  }
+
+  getEffectiveVaultRoot() {
+    if (this.activeProjectRoot) {
+      const pFile = path.join(this.activeProjectRoot, 'production', 'project.json');
+      if (fs.existsSync(pFile)) {
+        try {
+          const p = JSON.parse(fs.readFileSync(pFile, 'utf8'));
+          if (p.vaultRoot) return path.resolve(this.activeProjectRoot, p.vaultRoot);
+        } catch { /* ignore */ }
+      }
+    }
+    if (fs.existsSync(path.join(this.workspaceRoot, 'vault'))) {
+      return path.join(this.workspaceRoot, 'vault');
+    }
+    const studioVault = path.resolve(import.meta.dirname, '..', '..', 'vault');
+    if (fs.existsSync(studioVault)) return studioVault;
+    return this.defaultVaultRoot;
   }
 
   discoverProjects() {
@@ -185,9 +218,157 @@ export class StudioWorkspaceController {
         height: handle.config.height,
         shots: handle.config.shots,
         layers: handle.config.layers,
+        xsheet: handle.config.xsheet || null,
         bindings: handle.assets?.bindings || []
       };
     });
+  }
+
+  getSceneXSheet(sceneId, shotId = null) {
+    this.requireActiveProject();
+    const targetSceneId = sceneId || listRegisteredScenes(this.activeProjectRoot)[0];
+    if (!targetSceneId) {
+      throw new ValidationError('No registered scenes in active project');
+    }
+    const handle = loadScene(this.activeProjectRoot, targetSceneId);
+    let targetShot = shotId
+      ? (handle.config.shots || []).find(s => s.shot_id === shotId)
+      : (handle.config.shots || []).find(s => Boolean(s.xsheet));
+    const rawXSheet = (targetShot?.xsheet)
+      || handle.config.xsheet
+      || {
+        xsheetId: `XS_${targetSceneId}`,
+        fps: handle.config.fps || 24,
+        totalFrames: Math.max(1, Math.round((handle.config.duration_sec || 1) * (handle.config.fps || 24))),
+        tracks: []
+      };
+    const compiled = compileXSheet(rawXSheet);
+    const clipsSummary = [...compiled.clips.values()].map(c => ({
+      clipId: c.clipId,
+      name: c.name,
+      layerId: c.layerId,
+      layerOrder: c.layerOrder,
+      startFrame: c.startFrame,
+      durationFrames: c.getClipDurationFrames(),
+      naturalDurationFrames: c.naturalDurationFrames,
+      cadence: c.cadence,
+      playbackMode: c.loopMode,
+      celType: c.celType,
+      exposures: c.exposures
+    }));
+    return {
+      sceneId: targetSceneId,
+      shotId: targetShot?.shot_id || null,
+      fps: compiled.fps,
+      totalFrames: compiled.totalFrames,
+      xsheet: rawXSheet,
+      clips: clipsSummary,
+      rows: compiled.toXSheetGrid({ startFrame: 0, endFrame: Math.min(240, compiled.totalFrames) })
+    };
+  }
+
+  mutateSceneXSheet(payload = {}) {
+    this.requireActiveProject();
+    const sceneId = payload.sceneId || listRegisteredScenes(this.activeProjectRoot)[0];
+    if (!sceneId) throw new ValidationError('sceneId is required for X-sheet mutation');
+    const handle = loadScene(this.activeProjectRoot, sceneId);
+    const sceneFile = path.join(handle.dir, 'scene.json');
+    const nextScene = JSON.parse(fs.readFileSync(sceneFile, 'utf8'));
+
+    let targetContainer = nextScene;
+    if (payload.shotId) {
+      const sh = (nextScene.shots || []).find(s => s.shot_id === payload.shotId);
+      if (!sh) throw new ValidationError(`Shot "${payload.shotId}" not found in "${sceneId}"`);
+      targetContainer = sh;
+    } else if (!nextScene.xsheet) {
+      const shotWithXSheet = (nextScene.shots || []).find(s => Boolean(s.xsheet));
+      if (shotWithXSheet) targetContainer = shotWithXSheet;
+    }
+
+    if (!targetContainer.xsheet) {
+      targetContainer.xsheet = {
+        xsheetId: `XS_${sceneId}`,
+        fps: nextScene.fps || 24,
+        totalFrames: Math.max(1, Math.round((nextScene.duration_sec || 1) * (nextScene.fps || 24))),
+        tracks: []
+      };
+    }
+    const xs = targetContainer.xsheet;
+    xs.tracks = xs.tracks || [];
+
+    const { action } = payload;
+    if (action === 'create_clip' || action === 'import_sequence') {
+      const trackId = payload.trackId || 'TRK_CEL_MAIN';
+      let tr = xs.tracks.find(t => t.trackId === trackId);
+      if (!tr) {
+        tr = {
+          trackId,
+          name: payload.trackName || trackId,
+          layerId: payload.layerId || trackId,
+          layerOrder: payload.layerOrder ?? xs.tracks.length,
+          visible: true,
+          clips: []
+        };
+        xs.tracks.push(tr);
+      }
+      const clipSpec = createCelClipFromSequence({
+        clipId: payload.clipId || `CEL_${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        name: payload.name || payload.clipId,
+        layerId: tr.layerId || trackId,
+        layerOrder: payload.layerOrder ?? tr.layerOrder ?? 0,
+        fps: nextScene.fps || 24,
+        startFrame: payload.startFrame ?? 0,
+        cadence: Number(payload.cadence ?? 2),
+        playbackMode: payload.playbackMode || 'once',
+        celType: payload.celType || 'png_sequence',
+        pinned: Boolean(payload.pinned),
+        frames: payload.frames || []
+      });
+      tr.clips = tr.clips || [];
+      tr.clips.push(clipSpec);
+    } else if (action === 'assign_drawing') {
+      assignDrawingToExposure(xs, {
+        clipId: payload.clipId,
+        exposureIndex: Number(payload.exposureIndex),
+        drawingId: payload.drawingId,
+        assetId: payload.assetId,
+        src: payload.src,
+        filePath: payload.filePath,
+        svgGroupId: payload.svgGroupId,
+        hold: payload.hold
+      });
+    } else if (action === 'set_exposure_duration') {
+      setExposureDuration(xs, {
+        clipId: payload.clipId,
+        exposureIndex: Number(payload.exposureIndex),
+        exposureFrames: Number(payload.exposureFrames)
+      });
+    } else if (action === 'duplicate_clip') {
+      duplicateCelClip(xs, {
+        sourceClipId: payload.sourceClipId || payload.clipId,
+        newClipId: payload.newClipId || `${payload.sourceClipId || payload.clipId}_COPY_${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+        startFrame: payload.startFrame ?? 0,
+        trackId: payload.trackId || null
+      });
+    } else if (action === 'set_playback') {
+      let targetClip = null;
+      for (const c of xs.clips || []) if (c.clipId === payload.clipId) targetClip = c;
+      for (const tr of xs.tracks || []) for (const c of tr.clips || []) if (c.clipId === payload.clipId) targetClip = c;
+      if (!targetClip) throw new ValidationError(`Clip "${payload.clipId}" not found in XSheet`);
+      if (payload.playbackMode !== undefined) targetClip.playbackMode = payload.playbackMode;
+      if (payload.cadence !== undefined) targetClip.cadence = Number(payload.cadence);
+      if (payload.startFrame !== undefined) targetClip.startFrame = Number(payload.startFrame);
+    } else {
+      throw new ValidationError(`Unknown X-sheet action "${action}"`);
+    }
+
+    compileXSheet(xs);
+    validateDocument('scene', nextScene);
+    atomicWriteJson(sceneFile, nextScene);
+    this._clearPreviewCache();
+    this._previewSceneCacheId = null;
+    this._emitEvent('xsheet_updated', { sceneId, action });
+    return this.getSceneXSheet(sceneId);
   }
 
   _getEdlFilePath() {
@@ -448,6 +629,7 @@ export class StudioWorkspaceController {
         this._previewRenderer = new DeterministicRenderer({
           projectId: rawEdl.projectId,
           projectRoot: this.activeProjectRoot,
+          vaultRoot: this.getEffectiveVaultRoot(),
           outputDir: path.join(this.activeProjectRoot, '.studio_preview_scratch'),
           width: qSpec.width,
           height: qSpec.height,
@@ -756,6 +938,16 @@ export async function startStudioServer(options = {}) {
         return sendJson(res, 200, result);
       }
 
+      if (pathname === '/api/xsheet' && req.method === 'GET') {
+        const sceneId = parsedUrl.searchParams.get('sceneId') || '';
+        return sendJson(res, 200, controller.getSceneXSheet(sceneId));
+      }
+
+      if (pathname === '/api/xsheet/mutate' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, controller.mutateSceneXSheet(body));
+      }
+
       if (pathname === '/api/preview/frame' && req.method === 'GET') {
         const frameIndex = Number(parsedUrl.searchParams.get('frameIndex') || 0);
         const quality = parsedUrl.searchParams.get('quality') || 'medium';
@@ -806,6 +998,47 @@ export async function startStudioServer(options = {}) {
 
       if (pathname === '/api/export/cancel' && req.method === 'POST') {
         return sendJson(res, 200, controller.cancelActiveExport());
+      }
+
+      if (pathname === '/api/vault/characters' && req.method === 'GET') {
+        const vaultRoot = controller.getEffectiveVaultRoot();
+        return sendJson(res, 200, { vaultRoot, characters: listVaultCharacters(vaultRoot) });
+      }
+
+      if (pathname.startsWith('/api/vault/character/') && req.method === 'GET') {
+        const vaultRoot = controller.getEffectiveVaultRoot();
+        const rest = pathname.slice('/api/vault/character/'.length);
+        const parts = rest.split('/').filter(Boolean);
+        const charId = decodeURIComponent(parts[0] || '');
+        if (parts.length === 1) {
+          const pack = loadCharacterPack(vaultRoot, charId);
+          const reportPath = path.join(pack.charDir, 'validation_report.json');
+          const validation = fs.existsSync(reportPath)
+            ? JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+            : auditCharacterPack(vaultRoot, charId);
+          return sendJson(res, 200, { character: pack, validation });
+        }
+        if (parts[1] === 'audit') {
+          return sendJson(res, 200, auditCharacterPack(vaultRoot, charId));
+        }
+        if (parts[1] === 'file') {
+          const rel = parsedUrl.searchParams.get('path') || '';
+          const resolved = resolveVaultAssetFile(vaultRoot, charId, rel);
+          if (!fs.existsSync(resolved.abs) || !fs.statSync(resolved.abs).isFile()) {
+            return sendJson(res, 404, { error: 'Vault asset file not found' });
+          }
+          const ext = path.extname(resolved.abs).toLowerCase();
+          res.writeHead(200, { 'Content-Type': STATIC_MIME[ext] || 'application/octet-stream' });
+          return fs.createReadStream(resolved.abs).pipe(res);
+        }
+      }
+
+      if (pathname === '/api/vault/link' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const loaded = controller.requireActiveProject();
+        const vaultRoot = controller.getEffectiveVaultRoot();
+        const linked = linkVaultCharacterToProject(loaded.root, vaultRoot, body.characterId);
+        return sendJson(res, 200, linked);
       }
 
       if (pathname === '/api/project/file' && req.method === 'GET') {

@@ -20,6 +20,8 @@ export const StudioAPI = {
   getProjectState: () => requestJson('/api/project/state'),
   updateProjectMetadata: (updates) => requestJson('/api/project/metadata', { method: 'POST', body: JSON.stringify(updates) }),
   mutateEdl: (payload) => requestJson('/api/edl/mutate', { method: 'POST', body: JSON.stringify(payload) }),
+  getXSheet: (sceneId = '') => requestJson(`/api/xsheet?sceneId=${encodeURIComponent(sceneId)}`),
+  mutateXSheet: (payload) => requestJson('/api/xsheet/mutate', { method: 'POST', body: JSON.stringify(payload) }),
   auditAssets: () => requestJson('/api/assets/audit'),
   approveAsset: (assetId) => requestJson('/api/assets/approve', { method: 'POST', body: JSON.stringify({ assetId }) }),
   getJobs: () => requestJson('/api/jobs'),
@@ -27,6 +29,11 @@ export const StudioAPI = {
   cancelExport: () => requestJson('/api/export/cancel', { method: 'POST', body: '{}' }),
   previewFrameUrl: (frameIndex, quality) => `/api/preview/frame?frameIndex=${frameIndex}&quality=${encodeURIComponent(quality)}&_t=${Date.now()}`,
   previewAudioUrl: (startFrame, frameCount) => `/api/preview/audio?startFrame=${startFrame}&frameCount=${frameCount}&_t=${Date.now()}`,
+  listVaultCharacters: () => requestJson('/api/vault/characters'),
+  getVaultCharacter: (id) => requestJson(`/api/vault/character/${encodeURIComponent(id)}`),
+  auditVaultCharacter: (id) => requestJson(`/api/vault/character/${encodeURIComponent(id)}/audit`),
+  linkVaultCharacter: (characterId) => requestJson('/api/vault/link', { method: 'POST', body: JSON.stringify({ characterId }) }),
+  vaultFileUrl: (characterId, relPath) => `/api/vault/character/${encodeURIComponent(characterId)}/file?path=${encodeURIComponent(relPath)}`,
   connectEvents: (handlers = {}) => {
     const es = new EventSource('/api/events');
     for (const [ev, fn] of Object.entries(handlers)) {

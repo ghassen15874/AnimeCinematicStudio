@@ -6,6 +6,11 @@ const state = {
   projectState: null,
   selectedClipId: null,
   selectedAssetId: null,
+  selectedVaultCharId: null,
+  selectedXSheetSceneId: null,
+  selectedXSheetClipId: null,
+  xsheetData: null,
+  vaultCharacters: [],
   capabilities: null
 };
 
@@ -25,7 +30,10 @@ const preview = new PreviewPlayer({
   readoutTcEl: qs('readout-timecode'),
   readoutAudioEl: qs('readout-audio-sample'),
   headerLabelEl: qs('preview-header-label'),
-  onFrameChanged: (f) => timeline.setPlayhead(f),
+  onFrameChanged: (f) => {
+    timeline.setPlayhead(f);
+    highlightXSheetPlayhead(f);
+  },
   onToast: showToast
 });
 
@@ -149,6 +157,110 @@ function renderAssetInspector(asset) {
   };
 }
 
+function renderVaultList() {
+  const host = qs('vault-character-list');
+  if (!host) return;
+  const chars = state.vaultCharacters || [];
+  host.innerHTML = '';
+  if (chars.length === 0) {
+    host.innerHTML = '<div class="empty-hint">No Character Vault packs found.</div>';
+    return;
+  }
+  for (const c of chars) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.vaultCharId = c.character_id;
+    card.innerHTML = `
+      <div class="card-title"><span>${c.name}</span><span class="pill pill-accent">${c.baseHeightCm}cm</span></div>
+      <div class="mono muted">${c.character_id} • ${c.counts.turnarounds} views • ${c.counts.expressions} expr • ${c.counts.parts} parts • ${c.counts.poses} poses</div>
+    `;
+    card.addEventListener('click', () => selectVaultCharacter(c.character_id));
+    host.appendChild(card);
+  }
+}
+
+async function selectVaultCharacter(characterId) {
+  try {
+    const { character, validation } = await StudioAPI.getVaultCharacter(characterId);
+    state.selectedVaultCharId = characterId;
+    const card = qs('vault-inspector-card');
+    card.classList.remove('hidden');
+    qs('clip-inspector-empty').classList.add('hidden');
+    qs('clip-inspector-body').classList.add('hidden');
+    qs('asset-inspector-card').classList.add('hidden');
+    qs('insp-vault-title').textContent = `${character.character_id} (${character.name})`;
+
+    const swatchHost = qs('insp-vault-palette');
+    swatchHost.innerHTML = '';
+    for (const hex of (character.paletteHexList || [])) {
+      const s = document.createElement('span');
+      s.className = 'vault-swatch';
+      s.style.background = hex;
+      s.title = hex;
+      swatchHost.appendChild(s);
+    }
+
+    const auditLabel = !validation.valid
+      ? `INCOMPLETE (${validation.missingViews?.length || 0}V / ${validation.missingExpressions?.length || 0}E)`
+      : (validation.completeForFullRigging ? 'PASS (RIG READY)' : `PARTIAL (${validation.missingParts?.length || 0} parts missing)`);
+
+    qs('insp-vault-meta').innerHTML = `
+      <div class="kv-k">Role</div><div class="kv-v">${character.role}</div>
+      <div class="kv-k">Height</div><div class="kv-v">${character.baseHeightCm} cm (${character.proportions})</div>
+      <div class="kv-k">Pack Audit</div><div class="kv-v">${auditLabel}</div>
+      <div class="kv-k">Counts</div><div class="kv-v">${validation.counts.turnarounds}T / ${validation.counts.expressions}E / ${validation.counts.parts}P / ${validation.counts.atlases}A</div>
+    `;
+
+    const gallery = qs('insp-vault-gallery');
+    gallery.innerHTML = '';
+    const thumbItems = [];
+    if (character.reconstructedPreview) {
+      thumbItems.push({ label: 'Reconstructed Preview', path: character.reconstructedPreview });
+    }
+    for (const [k, csPath] of Object.entries(character.contactSheets || {})) {
+      thumbItems.push({ label: `Sheet: ${k}`, path: csPath });
+    }
+    for (const group of ['turnarounds', 'expressions', 'parts', 'poses', 'atlases']) {
+      for (const [k, item] of Object.entries(character[group] || {})) {
+        thumbItems.push({ label: `${group.slice(0, -1)}: ${k}`, path: item.filePath });
+      }
+    }
+
+    for (const ti of thumbItems) {
+      const url = StudioAPI.vaultFileUrl(characterId, ti.path);
+      const tCard = document.createElement('div');
+      tCard.className = 'vault-thumb-card';
+      tCard.innerHTML = `<img src="${url}" alt="${ti.label}" /><div class="vault-thumb-label">${ti.label}</div>`;
+      tCard.addEventListener('click', () => {
+        qs('preview-img').src = url;
+        qs('preview-header-label').textContent = `Vault: ${character.name} — ${ti.label}`;
+        qs('preview-overlay-badge').textContent = `${characterId}`;
+      });
+      gallery.appendChild(tCard);
+    }
+
+    qs('btn-vault-audit').onclick = async () => {
+      const liveAudit = await StudioAPI.auditVaultCharacter(characterId);
+      showToast(`Vault audit ${characterId}: valid=${liveAudit.valid}, assets=${liveAudit.assetRecords?.length || 0}`);
+    };
+    qs('btn-vault-link').onclick = async () => {
+      await StudioAPI.linkVaultCharacter(characterId);
+      await refreshProjectState({ seekCurrent: false });
+      showToast(`Linked ${characterId} to active project`);
+    };
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function refreshVault() {
+  try {
+    const res = await StudioAPI.listVaultCharacters();
+    state.vaultCharacters = res.characters || [];
+    renderVaultList();
+  } catch { /* ignore if no vault yet */ }
+}
+
 function renderProjectBrowser(projectsInfo) {
   const host = qs('project-browser-list');
   host.innerHTML = '';
@@ -252,6 +364,7 @@ async function refreshProjectState({ seekCurrent = true } = {}) {
   renderScenesBrowser();
   renderAssetsBrowser();
   renderInspector();
+  await refreshXSheetPanel();
   renderJobs();
   timeline.render(edl, preview.currentFrame, state.selectedClipId);
 
@@ -274,12 +387,214 @@ async function refreshAll() {
     qs('ffmpeg-badge').className = 'pill pill-bad';
   }
   renderProjectBrowser(projects);
-  await refreshProjectState({ seekCurrent: true });
+  await Promise.all([refreshProjectState({ seekCurrent: true }), refreshVault()]);
+}
+
+async function refreshXSheetPanel() {
+  const scenes = state.projectState?.scenes || [];
+  const scSel = qs('xs-scene-select');
+  if (!scSel) return;
+  scSel.innerHTML = '';
+  for (const sc of scenes) {
+    const opt = document.createElement('option');
+    opt.value = sc.sceneId;
+    opt.textContent = `${sc.sceneId} — ${sc.title}`;
+    scSel.appendChild(opt);
+  }
+  if (scenes.length === 0) {
+    qs('xs-table-body').innerHTML = '<tr><td colspan="5">No scenes in project</td></tr>';
+    return;
+  }
+  if (!state.selectedXSheetSceneId || !scenes.some(s => s.sceneId === state.selectedXSheetSceneId)) {
+    state.selectedXSheetSceneId = scenes[0].sceneId;
+  }
+  scSel.value = state.selectedXSheetSceneId;
+
+  try {
+    const xs = await StudioAPI.getXSheet(state.selectedXSheetSceneId);
+    state.xsheetData = xs;
+    const clipSel = qs('xs-clip-select');
+    clipSel.innerHTML = '';
+    for (const c of xs.clips || []) {
+      const opt = document.createElement('option');
+      opt.value = c.clipId;
+      opt.textContent = `${c.clipId} (${c.cadence}s, ${c.durationFrames}f)`;
+      clipSel.appendChild(opt);
+    }
+    if (xs.clips?.length > 0) {
+      if (!state.selectedXSheetClipId || !xs.clips.some(c => c.clipId === state.selectedXSheetClipId)) {
+        state.selectedXSheetClipId = xs.clips[0].clipId;
+      }
+      clipSel.value = state.selectedXSheetClipId;
+      const activeClip = xs.clips.find(c => c.clipId === state.selectedXSheetClipId);
+      if (activeClip?.exposures?.length > 0) {
+        const idx = Math.max(0, Math.min(activeClip.exposures.length - 1, Number(qs('xs-exp-index').value) || 0));
+        const exp = activeClip.exposures[idx];
+        qs('xs-exp-index').value = String(idx);
+        qs('xs-exp-duration').value = String(exp.exposureFrames);
+        qs('xs-exp-drawing').value = exp.drawingId || '';
+        qs('xs-exp-src').value = exp.src || exp.filePath || exp.svgGroupId || '';
+      }
+    } else {
+      state.selectedXSheetClipId = null;
+    }
+    renderXSheetTable();
+  } catch (err) {
+    qs('xs-table-body').innerHTML = `<tr><td colspan="5">${err.message}</td></tr>`;
+  }
+}
+
+function highlightXSheetPlayhead(frameIndex) {
+  const tbody = qs('xs-table-body');
+  if (!tbody) return;
+  for (const row of tbody.querySelectorAll('tr.xs-row')) {
+    row.classList.toggle('active-frame', Number(row.dataset.frame) === frameIndex);
+  }
+}
+
+function renderXSheetTable() {
+  const tbody = qs('xs-table-body');
+  if (!tbody) return;
+  const rows = state.xsheetData?.rows || [];
+  tbody.innerHTML = '';
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5">No cel exposures in scene</td></tr>';
+    return;
+  }
+  for (const r of rows) {
+    const active = r.layers?.[0] || null;
+    const tr = document.createElement('tr');
+    tr.className = `xs-row${r.frame === preview.currentFrame ? ' active-frame' : ''}`;
+    tr.dataset.frame = String(r.frame);
+    tr.innerHTML = `
+      <td>${String(r.frame).padStart(3, '0')}</td>
+      <td>${active ? active.drawingId : '—'}</td>
+      <td>${active ? `${active.durationFrames}f` : '—'}</td>
+      <td>${active ? (active.isHold ? 'HOLD' : 'KEY') : '—'}</td>
+      <td>${active ? `${active.clipId} [${active.trackId}]` : '—'}</td>
+    `;
+    tr.addEventListener('click', () => preview.seekFrame(r.frame));
+    tbody.appendChild(tr);
+  }
+}
+
+function wireXSheetControls() {
+  const btnRefresh = qs('btn-xs-refresh');
+  if (btnRefresh) btnRefresh.onclick = () => refreshXSheetPanel();
+
+  const scSel = qs('xs-scene-select');
+  if (scSel) scSel.onchange = () => {
+    state.selectedXSheetSceneId = scSel.value;
+    state.selectedXSheetClipId = null;
+    refreshXSheetPanel();
+  };
+
+  const clipSel = qs('xs-clip-select');
+  if (clipSel) clipSel.onchange = () => {
+    state.selectedXSheetClipId = clipSel.value;
+    refreshXSheetPanel();
+  };
+
+  const expIdxInput = qs('xs-exp-index');
+  if (expIdxInput) expIdxInput.onchange = () => {
+    const activeClip = (state.xsheetData?.clips || []).find(c => c.clipId === state.selectedXSheetClipId);
+    const idx = Number(expIdxInput.value) || 0;
+    const exp = activeClip?.exposures?.[idx];
+    if (exp) {
+      qs('xs-exp-duration').value = String(exp.exposureFrames);
+      qs('xs-exp-drawing').value = exp.drawingId || '';
+      qs('xs-exp-src').value = exp.src || exp.filePath || exp.svgGroupId || '';
+    }
+  };
+
+  const btnDup = qs('btn-xs-duplicate');
+  if (btnDup) btnDup.onclick = async () => {
+    if (!state.selectedXSheetSceneId || !state.selectedXSheetClipId) return;
+    try {
+      const res = await StudioAPI.mutateXSheet({
+        action: 'duplicate_clip',
+        sceneId: state.selectedXSheetSceneId,
+        sourceClipId: state.selectedXSheetClipId,
+        startFrame: preview.currentFrame
+      });
+      state.xsheetData = res;
+      await refreshProjectState({ seekCurrent: true });
+      showToast(`Duplicated ${state.selectedXSheetClipId} (shared assets)`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  const editForm = qs('xs-edit-exp-form');
+  if (editForm) editForm.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!state.selectedXSheetSceneId || !state.selectedXSheetClipId) return;
+    try {
+      const idx = Number(qs('xs-exp-index').value);
+      await StudioAPI.mutateXSheet({
+        action: 'set_exposure_duration',
+        sceneId: state.selectedXSheetSceneId,
+        clipId: state.selectedXSheetClipId,
+        exposureIndex: idx,
+        exposureFrames: Number(qs('xs-exp-duration').value)
+      });
+      const drawingId = qs('xs-exp-drawing').value.trim();
+      const assetSrc = qs('xs-exp-src').value.trim();
+      if (drawingId || assetSrc) {
+        await StudioAPI.mutateXSheet({
+          action: 'assign_drawing',
+          sceneId: state.selectedXSheetSceneId,
+          clipId: state.selectedXSheetClipId,
+          exposureIndex: idx,
+          ...(drawingId ? { drawingId } : {}),
+          ...(assetSrc ? { src: assetSrc } : {})
+        });
+      }
+      await refreshProjectState({ seekCurrent: true });
+      showToast(`Saved X-Sheet exposure #${idx} to scene.json`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  const importForm = qs('xs-import-form');
+  if (importForm) importForm.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!state.selectedXSheetSceneId) return;
+    try {
+      const rawLines = qs('xs-new-frames').value.split('\n').map(l => l.trim()).filter(Boolean);
+      const frames = rawLines.map((line, i) => {
+        const eqIdx = line.indexOf('=');
+        if (eqIdx > 0) {
+          return { drawingId: line.slice(0, eqIdx).trim(), src: line.slice(eqIdx + 1).trim() };
+        }
+        return { drawingId: `DRW_${String(i + 1).padStart(2, '0')}`, src: line };
+      });
+      const clipId = qs('xs-new-clip-id').value.trim() || `CEL_${Date.now()}`;
+      await StudioAPI.mutateXSheet({
+        action: 'import_sequence',
+        sceneId: state.selectedXSheetSceneId,
+        clipId,
+        cadence: Number(qs('xs-new-cadence').value),
+        startFrame: Number(qs('xs-new-start').value || 0),
+        playbackMode: qs('xs-new-mode').value,
+        frames
+      });
+      state.selectedXSheetClipId = clipId;
+      await refreshProjectState({ seekCurrent: true });
+      showToast(`Imported cel clip ${clipId}`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
 }
 
 function wireControls() {
   wireTabs('data-left-tab', 'left-panel-');
   wireTabs('data-right-tab', 'right-panel-');
+
+  const btnRefreshVault = qs('btn-refresh-vault');
+  if (btnRefreshVault) btnRefreshVault.onclick = () => refreshVault();
 
   qs('btn-refresh-state').onclick = () => refreshProjectState({ seekCurrent: true });
   qs('btn-audit-assets').onclick = async () => {
@@ -306,11 +621,15 @@ function wireControls() {
 
   qs('preview-quality').onchange = (e) => preview.setQuality(e.target.value);
   qs('preview-audio-toggle').onchange = (e) => preview.setSyncAudio(e.target.checked);
+  const loopToggle = qs('preview-loop-toggle');
+  if (loopToggle) loopToggle.onchange = (e) => preview.setLoop(e.target.checked);
   qs('btn-step-start').onclick = () => preview.seekFrame(0);
   qs('btn-step-prev').onclick = () => preview.seekFrame(preview.currentFrame - 1);
   qs('btn-step-next').onclick = () => preview.seekFrame(preview.currentFrame + 1);
   qs('btn-step-end').onclick = () => preview.seekFrame(Math.max(0, preview.totalFrames - 1));
   qs('btn-play-toggle').onclick = () => preview.togglePlay(qs('btn-play-toggle'));
+
+  wireXSheetControls();
 
   qs('tl-zoom').oninput = (e) => timeline.setZoom(Number(e.target.value));
 

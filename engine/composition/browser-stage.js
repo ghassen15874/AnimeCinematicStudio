@@ -1,5 +1,6 @@
 import { SceneComposition } from './scene-composer.js';
 import { computeImageDrawRect, validateAtlasRect } from '../render2d/compositor-2d.js';
+import { sanitizeSvgCelMarkup, switchDomSvgCelGroup } from '../animation/svg-cel.js';
 import { AssetError } from '../core/errors.js';
 
 function maskToCssClip(mask) {
@@ -65,6 +66,45 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
   const domCache = new Map();
 
   function hydratePlaneMedia(el, plane) {
+    if (!plane.visible) {
+      return;
+    }
+
+    // Inline sanitized SVG cel group switching (no unsafe HTML/script injection)
+    if (plane.svgContent) {
+      const boxW = plane.boxWidth ?? composition.width;
+      const boxH = plane.boxHeight ?? composition.height;
+      el.style.width = `${boxW}px`;
+      el.style.height = `${boxH}px`;
+      el.style.marginLeft = `${-boxW * plane.anchorX}px`;
+      el.style.marginTop = `${-boxH * plane.anchorY}px`;
+      el.style.overflow = plane.fit === 'cover' ? 'hidden' : 'visible';
+
+      if (el.dataset.svgSignature !== plane.svgContent) {
+        const { sanitizedSvg } = sanitizeSvgCelMarkup(plane.svgContent);
+        el.innerHTML = '';
+        const parser = new rootEl.ownerDocument.defaultView.DOMParser();
+        const doc = parser.parseFromString(sanitizedSvg, 'image/svg+xml');
+        const parserErr = doc.querySelector('parsererror');
+        if (parserErr) {
+          throw new AssetError('INVALID_SVG_CEL', `SVG XML parse error on layer "${plane.id}"`);
+        }
+        const importedSvg = rootEl.ownerDocument.importNode(doc.documentElement, true);
+        importedSvg.style.width = '100%';
+        importedSvg.style.height = '100%';
+        importedSvg.style.display = 'block';
+        importedSvg.style.pointerEvents = 'none';
+        el.appendChild(importedSvg);
+        el.dataset.svgSignature = plane.svgContent;
+      }
+
+      if (plane.svgGroupId) {
+        switchDomSvgCelGroup(el, plane.svgGroupId);
+        el.dataset.svgGroupId = plane.svgGroupId;
+      }
+      return;
+    }
+
     const assetKey = plane.assetId || plane.filePath || plane.src;
     if (!assetKey) {
       if (plane.mask?.fillColor) {
@@ -142,6 +182,63 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
       imgEl.style.top = `${boxH * plane.anchorY + rect.offsetY}px`;
       imgEl.style.imageRendering = plane.renderQuality === 'crisp' ? 'crisp-edges' : 'auto';
     }
+
+    // For multi-frame cel_sequence switching, Chromium Skia GPU texture-tile caching across DOM <img>
+    // swaps introduces history-dependent +-1..3 LSB subpixel rounding drift. Painting onto a deterministic
+    // plane <canvas> eliminates compositor tile jitter while preserving <img> bounds & CSS transforms/filters.
+    if (plane.type === 'cel_sequence') {
+      imgEl.style.visibility = 'hidden';
+      const cw = Math.max(1, Math.ceil(boxW));
+      const ch = Math.max(1, Math.ceil(boxH));
+      let celCanvas = el.querySelector('canvas.acs-plane-canvas');
+      if (!celCanvas) {
+        celCanvas = rootEl.ownerDocument.createElement('canvas');
+        celCanvas.className = 'acs-plane-canvas';
+        celCanvas.style.position = 'absolute';
+        celCanvas.style.left = '0';
+        celCanvas.style.top = '0';
+        celCanvas.style.pointerEvents = 'none';
+        el.appendChild(celCanvas);
+      }
+      if (celCanvas.width !== cw || celCanvas.height !== ch) {
+        celCanvas.width = cw;
+        celCanvas.height = ch;
+        celCanvas.dataset.renderSig = '';
+      }
+      celCanvas.style.width = `${cw}px`;
+      celCanvas.style.height = `${ch}px`;
+      const sig = `${assetKey}:${cw}x${ch}:${plane.fit}:${plane.atlasRect ? `${plane.atlasRect.x},${plane.atlasRect.y},${plane.atlasRect.width},${plane.atlasRect.height}` : ''}`;
+      if (celCanvas.dataset.renderSig !== sig) {
+        const ctx = celCanvas.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.imageSmoothingEnabled = true;
+        if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = plane.renderQuality === 'crisp' ? 'low' : 'high';
+        if (plane.atlasRect) {
+          const crop = validateAtlasRect(plane.atlasRect, readyRec.width, readyRec.height);
+          const rect = computeImageDrawRect(crop.width, crop.height, boxW, boxH, plane.fit, plane.anchorX, plane.anchorY);
+          ctx.drawImage(
+            readyRec.element,
+            crop.x, crop.y, crop.width, crop.height,
+            boxW * plane.anchorX + rect.offsetX,
+            boxH * plane.anchorY + rect.offsetY,
+            rect.drawW, rect.drawH
+          );
+        } else {
+          const rect = computeImageDrawRect(readyRec.width, readyRec.height, boxW, boxH, plane.fit, plane.anchorX, plane.anchorY);
+          ctx.drawImage(
+            readyRec.element,
+            boxW * plane.anchorX + rect.offsetX,
+            boxH * plane.anchorY + rect.offsetY,
+            rect.drawW, rect.drawH
+          );
+        }
+        celCanvas.dataset.renderSig = sig;
+      }
+    } else {
+      imgEl.style.visibility = 'visible';
+      const staleCanvas = el.querySelector('canvas.acs-plane-canvas');
+      if (staleCanvas) staleCanvas.remove();
+    }
   }
 
   function syncDomPlanes(frameState, { requireVisualMedia = true } = {}) {
@@ -175,6 +272,10 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
       el.dataset.expression = plane.expression || 'default';
       el.dataset.pose = plane.pose || 'idle';
       el.dataset.spriteFrame = String(plane.spriteFrame ?? 0);
+      if (plane.drawingId) el.dataset.drawingId = plane.drawingId;
+      else delete el.dataset.drawingId;
+      if (plane.celId) el.dataset.celId = plane.celId;
+      else delete el.dataset.celId;
       if (plane.atlasRect) {
         el.dataset.atlasRect = JSON.stringify({
           x: plane.atlasRect.x,
@@ -190,7 +291,7 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
         hydratePlaneMedia(el, plane);
       }
 
-      el.style.display = plane.projected.culled ? 'none' : 'block';
+      el.style.display = (plane.projected.culled || !plane.visible) ? 'none' : 'block';
       el.style.opacity = String(plane.opacity);
       el.style.mixBlendMode = plane.cssBlend;
       el.style.clipPath = maskToCssClip(plane.mask);
@@ -229,13 +330,17 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
       return await composition.waitUntilReady();
     },
     getStageAudit() {
-      const imgs = [...layersHost.querySelectorAll('img')].map(img => {
+      const imgs = [...layersHost.querySelectorAll('img')]
+        .filter(img => img.closest('[data-layer-id]')?.style.display !== 'none')
+        .map(img => {
         const layerEl = img.closest('[data-layer-id]');
         const viewportEl = img.closest('.acs-atlas-viewport');
         const rect = (viewportEl || img).getBoundingClientRect();
         return {
           assetKey: img.dataset.assetKey || null,
           layerId: layerEl?.dataset.layerId || null,
+          drawingId: layerEl?.dataset.drawingId || null,
+          celId: layerEl?.dataset.celId || null,
           expression: layerEl?.dataset.expression || 'default',
           pose: layerEl?.dataset.pose || 'idle',
           spriteFrame: layerEl?.dataset.spriteFrame ?? '0',
@@ -245,11 +350,27 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
           bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
         };
       });
+      const svgs = [...layersHost.querySelectorAll('svg')].map(svg => {
+        const layerEl = svg.closest('[data-layer-id]');
+        const rect = svg.getBoundingClientRect();
+        const activeGroups = [...svg.querySelectorAll('[data-cel-id][data-cel-active="true"]')].map(g => g.getAttribute('data-cel-id'));
+        return {
+          layerId: layerEl?.dataset.layerId || null,
+          svgGroupId: layerEl?.dataset.svgGroupId || null,
+          activeGroups,
+          bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        };
+      });
       return {
         fontStatus: rootEl.ownerDocument?.fonts?.status || 'loaded',
-        assetReadiness: composition.assetLoader.getReport(),
+        assetReadiness: {
+          ...composition.assetLoader.getReport(),
+          slidingWindow: Boolean(composition.hasCelAssets),
+          activeFrameReady: true
+        },
         assetCacheStats: composition.assetLoader.getCacheStats(),
         visibleLayers: imgs,
+        svgCelLayers: svgs,
         zeroBoundsLayers: imgs.filter(i => i.bounds.width <= 0 || i.bounds.height <= 0).map(i => i.layerId),
         webglStats: composition.webgl.getResourceStats(),
         pipelineInfo: composition.webgl.getPipelineInfo()
@@ -261,8 +382,15 @@ export function mountHybridStage(rootEl, sceneConfig, options = {}) {
       syncDomPlanes(state, { requireVisualMedia: strict });
       return { state, webgl };
     },
+    async seekAsync(t, seekOpts = {}) {
+      await composition.prepareAtTime(t, seekOpts);
+      return this.seek(t, seekOpts);
+    },
     seekFrame(frameIndex, seekOpts = {}) {
       return this.seek(frameIndex / composition.fps, seekOpts);
+    },
+    async seekFrameAsync(frameIndex, seekOpts = {}) {
+      return await this.seekAsync(frameIndex / composition.fps, seekOpts);
     },
     resize(newW, newH) {
       rootEl.style.width = `${newW}px`;

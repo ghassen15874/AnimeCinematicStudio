@@ -1,4 +1,6 @@
 import { createKeyframesTrack, quantizeFrameCadence, timeToFrame } from '../timeline/timeline.js';
+import { compileCelClip } from '../animation/cel-sheet.js';
+import { sanitizeSvgCelMarkup } from '../animation/svg-cel.js';
 import { deepFreeze } from '../core/freeze.js';
 import { AssetError, ValidationError } from '../core/errors.js';
 
@@ -40,6 +42,8 @@ const TYPE_TO_DEFAULT_STAGE = {
   distant_environment: 'distant_environment',
   midground_element: 'midground',
   character_art: 'characters',
+  cel_sequence: 'characters',
+  svg_cel: 'characters',
   prop: 'characters',
   foreground_element: 'foreground',
   overlay: 'atmospheric_effects',
@@ -246,6 +250,13 @@ export class Compositor2D {
       resolveAtlasFrameRect(normalizedAtlas, initialSpriteFrame, initialAtlasRect);
     }
 
+    const compiledCelClip = layerSpec.celClip ? compileCelClip(layerSpec.celClip) : null;
+    const rawSvgMarkup = layerSpec.svgContent || compiledCelClip?.svgContent || null;
+    let sanitizedSvg = null;
+    if (rawSvgMarkup) {
+      sanitizedSvg = sanitizeSvgCelMarkup(rawSvgMarkup).sanitizedSvg;
+    }
+
     const normalized = {
       id: layerSpec.id,
       type,
@@ -255,10 +266,15 @@ export class Compositor2D {
       filePath: layerSpec.filePath || null,
       src: layerSpec.src || null,
       characterId: layerSpec.characterId || null,
-      zIndex: layerSpec.zIndex ?? 0,
+      clipId: compiledCelClip?.clipId || layerSpec.clipId || null,
+      celClip: compiledCelClip,
+      svgContent: sanitizedSvg,
+      svgGroupId: layerSpec.svgGroupId || null,
+      renderQuality: layerSpec.renderQuality || 'high',
+      zIndex: compiledCelClip?.layerOrder ?? (layerSpec.zIndex ?? 0),
       depthZ: layerSpec.depthZ ?? 0,
       parallaxFactor: layerSpec.parallaxFactor ?? 1,
-      visible: layerSpec.visible ?? true,
+      visible: compiledCelClip ? compiledCelClip.visible : (layerSpec.visible ?? true),
       blendMode,
       fit,
       exposureCadence,
@@ -303,23 +319,65 @@ export class Compositor2D {
     return normalized;
   }
 
-  evaluateLayers(t, { fps = this.fps } = {}) {
+  evaluateLayers(t, { fps = this.fps, frameIndex = null } = {}) {
     if (typeof t !== 'number' || !Number.isFinite(t) || t < 0) {
       throw new ValidationError(`Invalid 2D compositor timestamp ${t}`);
     }
+    const baseFrame = frameIndex !== null && Number.isInteger(frameIndex) ? frameIndex : timeToFrame(t, fps);
     const evaluated = this.layers.map(layer => {
       const track = this._tracks.get(layer.id);
-      const rawFrame = timeToFrame(t, fps);
+      const rawFrame = baseFrame;
       const qFrame = quantizeFrameCadence(rawFrame, layer.exposureCadence);
       const evalT = layer.exposureCadence > 1 ? qFrame / fps : t;
       const state = track ? track.evaluate(evalT) : { ...layer.initialState };
-      const clampedOpacity = Math.max(0, Math.min(1, state.opacity));
-      const hidden = !layer.visible || clampedOpacity <= 0;
+
+      let celEval = null;
+      let celActive = true;
+      let activeAssetId = layer.assetId;
+      let activeFilePath = layer.filePath;
+      let activeSrc = layer.src;
+      let activeSvgGroupId = layer.svgGroupId;
+      let activeSpriteFrame = state.spriteFrame;
+      let activeAtlasRect = state.atlasRect || null;
+      let celOpacityMul = 1;
+      let celOffsetX = 0;
+      let celOffsetY = 0;
+      let celScaleX = 1;
+      let celScaleY = 1;
+      let celRot = 0;
+
+      if (layer.celClip) {
+        celEval = layer.celClip.evaluateAtFrame(rawFrame);
+        celActive = Boolean(celEval.active && celEval.cel);
+        if (celActive) {
+          const cel = celEval.cel;
+          activeAssetId = cel.assetId ?? layer.assetId;
+          activeFilePath = cel.filePath ?? layer.filePath;
+          activeSrc = cel.src ?? layer.src;
+          activeSvgGroupId = cel.svgGroupId ?? layer.svgGroupId;
+          if (cel.spriteFrame !== null && cel.spriteFrame !== undefined) activeSpriteFrame = cel.spriteFrame;
+          if (cel.atlasRect) activeAtlasRect = cel.atlasRect;
+          celOpacityMul = cel.opacity ?? 1;
+          celOffsetX = cel.transform?.offsetX ?? 0;
+          celOffsetY = cel.transform?.offsetY ?? 0;
+          celScaleX = cel.transform?.scaleX ?? 1;
+          celScaleY = cel.transform?.scaleY ?? 1;
+          celRot = cel.transform?.rotationDeg ?? 0;
+        } else {
+          activeAssetId = null;
+          activeFilePath = null;
+          activeSrc = null;
+          activeSvgGroupId = null;
+        }
+      }
+
+      const clampedOpacity = celActive ? Math.max(0, Math.min(1, state.opacity * celOpacityMul)) : 0;
+      const hidden = !layer.visible || !celActive || clampedOpacity <= 0;
 
       const resolvedRect = resolveAtlasFrameRect(
         layer.spriteAtlas,
-        state.spriteFrame,
-        state.atlasRect || null
+        activeSpriteFrame,
+        activeAtlasRect
       );
 
       const resolvedExpression = (state.expression && state.expression !== 'default')
@@ -334,10 +392,19 @@ export class Compositor2D {
         type: layer.type,
         stage: layer.stage,
         stageOrder: layer.stageOrder,
-        assetId: layer.assetId,
-        filePath: layer.filePath,
-        src: layer.src,
+        assetId: activeAssetId,
+        filePath: activeFilePath,
+        src: activeSrc,
         characterId: layer.characterId,
+        clipId: layer.clipId,
+        celActive,
+        drawingId: celEval?.drawingId || null,
+        celId: celEval?.celId || null,
+        exposureIndex: celEval?.exposureIndex ?? null,
+        celIsHold: celEval?.isHold ?? false,
+        svgContent: layer.svgContent || null,
+        svgGroupId: activeSvgGroupId,
+        renderQuality: layer.renderQuality || 'high',
         zIndex: layer.zIndex,
         depthZ: layer.depthZ,
         parallaxFactor: layer.parallaxFactor,
@@ -354,16 +421,16 @@ export class Compositor2D {
         mask: layer.mask,
         visible: !hidden,
         transform: {
-          x: state.x,
-          y: state.y,
-          scaleX: state.scaleX * (layer.flipX ? -1 : 1),
-          scaleY: state.scaleY,
-          rotationDeg: state.rotationDeg
+          x: state.x + celOffsetX,
+          y: state.y + celOffsetY,
+          scaleX: state.scaleX * celScaleX * (layer.flipX ? -1 : 1),
+          scaleY: state.scaleY * celScaleY,
+          rotationDeg: state.rotationDeg + celRot
         },
         opacity: clampedOpacity,
         expression: resolvedExpression,
         pose: resolvedPose,
-        spriteFrame: state.spriteFrame,
+        spriteFrame: activeSpriteFrame,
         atlasRect: resolvedRect
       };
     });

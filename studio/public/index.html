@@ -47,8 +47,9 @@
       <!-- Left Dock: Project / Scene-Shot / Asset Library -->
       <aside class="panel panel-left">
         <div class="tab-bar" role="tablist">
-          <button class="tab-btn active" data-left-tab="scenes" data-testid="tab-scenes">Scenes &amp; Shots</button>
+          <button class="tab-btn active" data-left-tab="scenes" data-testid="tab-scenes">Scenes</button>
           <button class="tab-btn" data-left-tab="assets" data-testid="tab-assets">Assets</button>
+          <button class="tab-btn" data-left-tab="vault" data-testid="tab-vault">Vault</button>
           <button class="tab-btn" data-left-tab="project" data-testid="tab-project">Project</button>
         </div>
 
@@ -67,6 +68,14 @@
           </div>
           <div id="asset-audit-summary" class="mini-status"></div>
           <div id="asset-library-list" class="scroll-list"></div>
+        </div>
+
+        <div id="left-panel-vault" class="tab-body">
+          <div class="section-head">
+            <span>Character Vault</span>
+            <button id="btn-refresh-vault" class="btn btn-xs" data-testid="btn-refresh-vault">Reload</button>
+          </div>
+          <div id="vault-character-list" class="scroll-list" data-testid="vault-character-list"></div>
         </div>
 
         <div id="left-panel-project" class="tab-body">
@@ -108,6 +117,10 @@
               <input id="preview-audio-toggle" type="checkbox" checked />
               <span>Sync Audio</span>
             </label>
+            <label class="inline-checkbox">
+              <input id="preview-loop-toggle" type="checkbox" data-testid="preview-loop-toggle" />
+              <span>Loop</span>
+            </label>
           </div>
         </div>
 
@@ -131,10 +144,11 @@
         </div>
       </section>
 
-      <!-- Right Dock: Clip/Asset Inspector & Export Queue + QC -->
+      <!-- Right Dock: Clip/Asset Inspector, X-Sheet & Export Queue + QC -->
       <aside class="panel panel-right">
         <div class="tab-bar" role="tablist">
           <button class="tab-btn active" data-right-tab="inspector" data-testid="tab-inspector">Inspector</button>
+          <button class="tab-btn" data-right-tab="xsheet" data-testid="tab-xsheet">X-Sheet</button>
           <button class="tab-btn" data-right-tab="queue" data-testid="tab-queue">Render Queue &amp; QC</button>
         </div>
 
@@ -187,6 +201,100 @@
               <button id="btn-approve-asset" class="btn btn-xs btn-accent">Approve</button>
             </div>
             <div id="insp-asset-kv" class="kv-grid"></div>
+          </div>
+
+          <div id="vault-inspector-card" class="inspector-section hidden" data-testid="vault-inspector-card">
+            <div class="section-head">
+              <span id="insp-vault-title">Character Vault Pack</span>
+              <div class="inline-actions">
+                <button id="btn-vault-audit" class="btn btn-xs" data-testid="btn-vault-audit">Audit</button>
+                <button id="btn-vault-link" class="btn btn-xs btn-accent" data-testid="btn-vault-link">Link</button>
+              </div>
+            </div>
+            <div id="insp-vault-palette" class="vault-swatches"></div>
+            <div id="insp-vault-meta" class="kv-grid"></div>
+            <div id="insp-vault-gallery" class="vault-gallery scroll-list"></div>
+          </div>
+        </div>
+
+        <div id="right-panel-xsheet" class="tab-body" data-testid="right-panel-xsheet">
+          <div class="section-head">
+            <span>Authoritative X-Sheet (24 FPS)</span>
+            <button id="btn-xs-refresh" class="btn btn-xs">Sync</button>
+          </div>
+
+          <div class="inspector-form">
+            <div class="two-col">
+              <label>Scene
+                <select id="xs-scene-select" data-testid="xs-scene-select"></select>
+              </label>
+              <label>Active Clip
+                <select id="xs-clip-select" data-testid="xs-clip-select"></select>
+              </label>
+            </div>
+            <div class="inline-actions">
+              <button id="btn-xs-duplicate" class="btn btn-xs" type="button" data-testid="btn-xs-duplicate">Duplicate Clip (No Asset Copy)</button>
+            </div>
+          </div>
+
+          <form id="xs-edit-exp-form" class="inspector-form">
+            <div class="subhead">Edit Exposure &amp; Drawing</div>
+            <div class="two-col">
+              <label>Exposure #
+                <input id="xs-exp-index" type="number" min="0" step="1" value="0" data-testid="xs-exp-index" />
+              </label>
+              <label>Duration (frames)
+                <input id="xs-exp-duration" type="number" min="1" step="1" value="2" data-testid="xs-exp-duration" />
+              </label>
+            </div>
+            <div class="two-col">
+              <label>Drawing ID
+                <input id="xs-exp-drawing" type="text" placeholder="DRW_01" data-testid="xs-exp-drawing" />
+              </label>
+              <label>Asset Src / Vault URI
+                <input id="xs-exp-src" type="text" placeholder="vault://CHAR_HARUTO/..." data-testid="xs-exp-src" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-xs-apply-exposure">Save Exposure to Scene</button>
+          </form>
+
+          <form id="xs-import-form" class="inspector-form">
+            <div class="subhead">Import Sequence / Create Clip</div>
+            <div class="two-col">
+              <label>Clip ID <input id="xs-new-clip-id" type="text" placeholder="CEL_HARUTO_TEST" data-testid="xs-new-clip-id" /></label>
+              <label>Cadence
+                <select id="xs-new-cadence" data-testid="xs-new-cadence">
+                  <option value="1">1s (1f/cel)</option>
+                  <option value="2" selected>2s (2f/cel)</option>
+                  <option value="3">3s (3f/cel)</option>
+                </select>
+              </label>
+            </div>
+            <div class="two-col">
+              <label>Start Frame <input id="xs-new-start" type="number" min="0" step="1" value="0" /></label>
+              <label>Mode
+                <select id="xs-new-mode">
+                  <option value="once">once</option>
+                  <option value="loop">loop</option>
+                  <option value="clamp">clamp</option>
+                  <option value="ping_pong">ping_pong</option>
+                </select>
+              </label>
+            </div>
+            <label>Sequence Frames (one `drawingId=src` per line)
+              <textarea id="xs-new-frames" rows="3" placeholder="STAND=vault://CHAR_HARUTO/poses/standing.png"></textarea>
+            </label>
+            <button type="submit" class="btn btn-sm" data-testid="btn-xs-create-clip">Import / Create Cel Clip</button>
+          </form>
+
+          <div class="subhead">Exposure Sheet Rows (Click frame to seek)</div>
+          <div class="xs-table-wrap">
+            <table class="xs-table" data-testid="xsheet-table">
+              <thead>
+                <tr><th>F#</th><th>Drawing</th><th>Exp</th><th>Hold</th><th>Clip</th></tr>
+              </thead>
+              <tbody id="xs-table-body"></tbody>
+            </table>
           </div>
         </div>
 

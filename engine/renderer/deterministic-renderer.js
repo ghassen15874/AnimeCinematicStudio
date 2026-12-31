@@ -32,11 +32,65 @@ function defaultPlaywrightLoader() {
   return chromium;
 }
 
-function isUnderRoot(candidate, root) {
-  if (!root) return false;
-  const resolvedRoot = fs.realpathSync(path.resolve(root));
-  const resolvedTarget = fs.realpathSync(path.resolve(candidate));
-  return resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep);
+function assertCleanRelativePath(rel) {
+  if (typeof rel !== 'string' || rel.includes('\0') || rel.includes('\\')) {
+    throw new StudioError('PATH_TRAVERSAL', `Invalid asset path characters in "${rel}"`);
+  }
+  const parts = rel.split('/');
+  if (parts.some(p => p === '..' || p === '.')) {
+    throw new StudioError('PATH_TRAVERSAL', `Path traversal segment forbidden in "${rel}"`);
+  }
+}
+
+function resolveConfinedFile(rawCandidate, rootDir, errorCodePrefix = 'ROOT') {
+  const absRoot = path.resolve(rootDir);
+  const absTarget = path.resolve(rawCandidate);
+  if (absTarget !== absRoot && !absTarget.startsWith(absRoot + path.sep)) {
+    throw new StudioError('PATH_TRAVERSAL', `Asset path escapes ${errorCodePrefix}: "${rawCandidate}"`, { rawCandidate, rootDir });
+  }
+  if (!fs.existsSync(absTarget) || !fs.statSync(absTarget).isFile()) {
+    throw new AssetError('MISSING_RUNTIME_ASSET', `Required scene asset file does not exist on disk: "${rawCandidate}"`, {
+      src: rawCandidate,
+      resolved: absTarget
+    });
+  }
+  const realRoot = fs.realpathSync(absRoot);
+  const realTarget = fs.realpathSync(absTarget);
+  if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+    throw new AssetError(`SYMLINK_OUTSIDE_${errorCodePrefix}`, `Symlink asset escapes ${errorCodePrefix}: "${rawCandidate}"`, {
+      rawCandidate,
+      realTarget
+    });
+  }
+  return {
+    abs: realTarget,
+    rel: path.relative(realRoot, realTarget).split(path.sep).join('/')
+  };
+}
+
+function resolveProjectVaultRoot(projectRoot, studioRoot, options = {}) {
+  if (options.vaultRoot === null) return null;
+  if (typeof options.vaultRoot === 'string' && options.vaultRoot.trim()) {
+    return path.resolve(options.vaultRoot);
+  }
+  if (projectRoot) {
+    const pJson = path.join(projectRoot, 'production', 'project.json');
+    if (fs.existsSync(pJson)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(pJson, 'utf8'));
+        if (typeof parsed.vaultRoot === 'string' && parsed.vaultRoot.trim()) {
+          return path.isAbsolute(parsed.vaultRoot)
+            ? path.resolve(parsed.vaultRoot)
+            : path.resolve(projectRoot, parsed.vaultRoot);
+        }
+      } catch { /* ignore invalid project.json here; loadProject handles schema errors */ }
+    }
+  }
+  if (options.allowDefaultVault !== false) {
+    const defaultVault = path.join(studioRoot, 'vault');
+    if (fs.existsSync(defaultVault)) return defaultVault;
+  }
+  return null;
 }
 
 /**
@@ -49,6 +103,7 @@ export class DeterministicRenderer {
     this.projectId = options.projectId || 'default_project';
     this.projectRoot = options.projectRoot ? path.resolve(options.projectRoot) : null;
     this.studioRoot = path.resolve(options.studioRoot || STUDIO_ROOT);
+    this.vaultRoot = resolveProjectVaultRoot(this.projectRoot, this.studioRoot, options);
     this.width = options.width ?? 1280;
     this.height = options.height ?? 720;
     this.fps = options.fps ?? 24;
@@ -57,6 +112,9 @@ export class DeterministicRenderer {
     this.postProcessing = Boolean(options.postProcessing ?? false);
     this.strictAssetReadiness = options.strictAssetReadiness ?? true;
     this.disposeBetweenShots = options.disposeBetweenShots ?? false;
+    this.maxCacheEntries = options.maxCacheEntries;
+    this.celCacheCapacity = options.celCacheCapacity;
+    this.lookaheadFrames = options.lookaheadFrames ?? 4;
 
     this.outputManager = new OutputManager(
       options.outputDir || path.join(this.projectRoot || this.studioRoot, 'output')
@@ -92,7 +150,9 @@ export class DeterministicRenderer {
       peakRssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
       peakWebGLTextures: 0,
       peakWebGLRenderTargets: 0,
-      peakEstimatedGpuMemoryMb: 0
+      peakEstimatedGpuMemoryMb: 0,
+      peakCacheSize: 0,
+      lastCacheStats: null
     };
   }
 
@@ -154,34 +214,67 @@ export class DeterministicRenderer {
         return;
       }
 
+      if (reqUrl.startsWith('/__vault__/')) {
+        if (!this.vaultRoot || !fs.existsSync(this.vaultRoot)) {
+          res.writeHead(404); res.end('No vaultRoot'); return;
+        }
+        let rel;
+        try {
+          rel = decodeURIComponent(reqUrl.slice('/__vault__/'.length));
+          assertCleanRelativePath(rel);
+        } catch {
+          res.writeHead(403); res.end('Forbidden vault path'); return;
+        }
+        const ext = path.extname(rel).toLowerCase();
+        if (!MIME_TYPES[ext] || ext === '.html' || ext === '.js' || ext === '.mjs') {
+          res.writeHead(403); res.end('Unsupported vault asset extension'); return;
+        }
+        try {
+          const { abs } = resolveConfinedFile(path.resolve(this.vaultRoot, rel), this.vaultRoot, 'VAULT');
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] });
+          fs.createReadStream(abs).pipe(res);
+          return;
+        } catch (err) {
+          res.writeHead(err?.code === 'MISSING_RUNTIME_ASSET' ? 404 : 403);
+          res.end(err?.code === 'MISSING_RUNTIME_ASSET' ? 'Not found' : 'Forbidden vault path');
+          return;
+        }
+      }
+
       if (reqUrl.startsWith('/__project__/')) {
         if (!this.projectRoot) {
           res.writeHead(404); res.end('No projectRoot'); return;
         }
-        const rel = decodeURIComponent(reqUrl.slice('/__project__/'.length));
-        const target = path.resolve(this.projectRoot, rel);
+        let rel;
         try {
-          if (!fs.existsSync(target) || !fs.statSync(target).isFile() || !isUnderRoot(target, this.projectRoot)) {
-            res.writeHead(403); res.end('Forbidden'); return;
-          }
-          const ext = path.extname(target).toLowerCase();
+          rel = decodeURIComponent(reqUrl.slice('/__project__/'.length));
+          assertCleanRelativePath(rel);
+        } catch {
+          res.writeHead(403); res.end('Forbidden'); return;
+        }
+        try {
+          const { abs } = resolveConfinedFile(path.resolve(this.projectRoot, rel), this.projectRoot, 'PROJECT');
+          const ext = path.extname(abs).toLowerCase();
           res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-          fs.createReadStream(target).pipe(res);
+          fs.createReadStream(abs).pipe(res);
           return;
         } catch {
-          res.writeHead(404); res.end('Not found'); return;
+          res.writeHead(403); res.end('Forbidden'); return;
         }
       }
 
-      const relStudio = decodeURIComponent(reqUrl.replace(/^\/+/, ''));
-      const target = path.resolve(this.studioRoot, relStudio);
+      let relStudio;
       try {
-        if (!fs.existsSync(target) || !fs.statSync(target).isFile() || !isUnderRoot(target, this.studioRoot)) {
-          res.writeHead(404); res.end('Not found'); return;
-        }
-        const ext = path.extname(target).toLowerCase();
+        relStudio = decodeURIComponent(reqUrl.replace(/^\/+/, ''));
+        assertCleanRelativePath(relStudio);
+      } catch {
+        res.writeHead(403); res.end('Forbidden'); return;
+      }
+      try {
+        const { abs } = resolveConfinedFile(path.resolve(this.studioRoot, relStudio), this.studioRoot, 'STUDIO');
+        const ext = path.extname(abs).toLowerCase();
         res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-        fs.createReadStream(target).pipe(res);
+        fs.createReadStream(abs).pipe(res);
       } catch {
         res.writeHead(404); res.end('Not found');
       }
@@ -234,33 +327,101 @@ export class DeterministicRenderer {
       return raw;
     }
 
-    // Check explicit project filesystem resolution & detect missing files before Chromium starts
-    if (this.projectRoot) {
-      const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(this.projectRoot, raw);
-      if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) {
-        throw new AssetError('MISSING_RUNTIME_ASSET', `Required scene asset file does not exist on disk: "${raw}"`, {
-          src: raw,
-          resolved: candidate
-        });
+    // Explicit Vault URI scheme: vault://CHAR_ID/path/to/asset.png OR vault://characters/CHAR_ID/...
+    if (raw.startsWith('vault://')) {
+      if (!this.vaultRoot) {
+        throw new AssetError('VAULT_UNAVAILABLE', `Cannot resolve vault URI "${raw}" without a configured vaultRoot`, { raw });
       }
-      if (!isUnderRoot(candidate, this.projectRoot) && !isUnderRoot(candidate, this.studioRoot)) {
-        throw new StudioError('PATH_TRAVERSAL', `Asset path escapes project/studio roots: "${raw}"`);
-      }
-      if (isUnderRoot(candidate, this.projectRoot)) {
-        const rel = path.relative(fs.realpathSync(this.projectRoot), fs.realpathSync(candidate));
-        return `/__project__/${rel.split(path.sep).map(encodeURIComponent).join('/')}`;
-      }
-      const relStudio = path.relative(fs.realpathSync(this.studioRoot), fs.realpathSync(candidate));
-      return `/${relStudio.split(path.sep).map(encodeURIComponent).join('/')}`;
+      const rawRel = raw.slice('vault://'.length).replace(/^\/+/, '');
+      assertCleanRelativePath(rawRel);
+      const vaultCandidateRel = rawRel.startsWith('characters/') ? rawRel : `characters/${rawRel}`;
+      const directCandidate = path.resolve(this.vaultRoot, rawRel);
+      const charCandidate = path.resolve(this.vaultRoot, vaultCandidateRel);
+      const chosen = fs.existsSync(charCandidate) ? charCandidate : directCandidate;
+      const { rel } = resolveConfinedFile(chosen, this.vaultRoot, 'VAULT');
+      return `/__vault__/${rel.split('/').map(encodeURIComponent).join('/')}`;
     }
 
-    // Studio root relative path
-    const studioCandidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(this.studioRoot, raw);
-    if (!fs.existsSync(studioCandidate) || !fs.statSync(studioCandidate).isFile()) {
-      throw new AssetError('MISSING_RUNTIME_ASSET', `Required asset does not exist: "${raw}"`, { src: raw, resolved: studioCandidate });
+    if (typeof raw === 'string' && (raw.includes('\0') || raw.includes('\\'))) {
+      throw new StudioError('PATH_TRAVERSAL', `Invalid characters in asset path: "${raw}"`);
     }
-    const relStudio = path.relative(fs.realpathSync(this.studioRoot), fs.realpathSync(studioCandidate));
-    return `/${relStudio.split(path.sep).map(encodeURIComponent).join('/')}`;
+
+    const resolveAgainst = (candidate) => {
+      const absCandidate = path.resolve(candidate);
+      if (this.projectRoot) {
+        const absProj = path.resolve(this.projectRoot);
+        if (absCandidate === absProj || absCandidate.startsWith(absProj + path.sep)) {
+          const { rel } = resolveConfinedFile(absCandidate, this.projectRoot, 'PROJECT');
+          return `/__project__/${rel.split('/').map(encodeURIComponent).join('/')}`;
+        }
+      }
+      if (this.vaultRoot) {
+        const absVault = path.resolve(this.vaultRoot);
+        if (absCandidate === absVault || absCandidate.startsWith(absVault + path.sep)) {
+          const { rel } = resolveConfinedFile(absCandidate, this.vaultRoot, 'VAULT');
+          return `/__vault__/${rel.split('/').map(encodeURIComponent).join('/')}`;
+        }
+      }
+      const absStudio = path.resolve(this.studioRoot);
+      if (absCandidate === absStudio || absCandidate.startsWith(absStudio + path.sep)) {
+        const { rel } = resolveConfinedFile(absCandidate, this.studioRoot, 'STUDIO');
+        return `/${rel.split('/').map(encodeURIComponent).join('/')}`;
+      }
+      throw new StudioError('PATH_TRAVERSAL', `Asset path escapes project, vault, and studio roots: "${raw}"`, { raw, candidate: absCandidate });
+    };
+
+    if (path.isAbsolute(raw)) {
+      return resolveAgainst(raw);
+    }
+
+    if (this.projectRoot) {
+      const projCandidate = path.resolve(this.projectRoot, raw);
+      const absProj = path.resolve(this.projectRoot);
+      if (projCandidate !== absProj && !projCandidate.startsWith(absProj + path.sep)) {
+        // Explicit relative `../...` escape from projectRoot
+        if (this.vaultRoot) {
+          const absVault = path.resolve(this.vaultRoot);
+          if (projCandidate.startsWith(absVault + path.sep)) {
+            return resolveAgainst(projCandidate);
+          }
+        }
+        throw new StudioError('PATH_TRAVERSAL', `Relative asset path escapes project root: "${raw}"`, { raw });
+      }
+      if (fs.existsSync(projCandidate)) {
+        return resolveAgainst(projCandidate);
+      }
+      // Check vaultRoot for characters/... references in external projects
+      if (this.vaultRoot) {
+        const vaultDirect = path.resolve(this.vaultRoot, raw);
+        if (vaultDirect.startsWith(path.resolve(this.vaultRoot) + path.sep) && fs.existsSync(vaultDirect)) {
+          return resolveAgainst(vaultDirect);
+        }
+      }
+      // Fallback check studioRoot only for studio-relative paths like examples/... or fixtures
+      const studioFallback = path.resolve(this.studioRoot, raw);
+      if (studioFallback.startsWith(path.resolve(this.studioRoot) + path.sep) && fs.existsSync(studioFallback)) {
+        return resolveAgainst(studioFallback);
+      }
+      throw new AssetError('MISSING_RUNTIME_ASSET', `Required scene asset file does not exist on disk: "${raw}"`, {
+        src: raw,
+        resolved: projCandidate
+      });
+    }
+
+    const studioCandidate = path.resolve(this.studioRoot, raw);
+    if (!studioCandidate.startsWith(path.resolve(this.studioRoot) + path.sep)) {
+      throw new StudioError('PATH_TRAVERSAL', `Relative asset path escapes studio root: "${raw}"`, { raw });
+    }
+    if (fs.existsSync(studioCandidate)) {
+      return resolveAgainst(studioCandidate);
+    }
+    if (this.vaultRoot) {
+      const vaultCandidate = path.resolve(this.vaultRoot, raw);
+      if (vaultCandidate.startsWith(path.resolve(this.vaultRoot) + path.sep) && fs.existsSync(vaultCandidate)) {
+        return resolveAgainst(vaultCandidate);
+      }
+    }
+    throw new AssetError('MISSING_RUNTIME_ASSET', `Required asset does not exist: "${raw}"`, { src: raw, resolved: studioCandidate });
   }
 
   _prepareScenePayload(sceneHandleOrConfig) {
@@ -269,26 +430,70 @@ export class DeterministicRenderer {
     const bindings = sceneHandleOrConfig?.assets?.bindings || [];
     const bindMap = new Map(bindings.map(b => [b.asset_id, b]));
 
+    const resolveExposureList = (exposures = []) => exposures.map(exp => {
+      const bound = exp.assetId ? bindMap.get(exp.assetId) : null;
+      const needsSource = Boolean(exp.assetId || exp.src || exp.filePath || exp.file_path);
+      if (!needsSource) return exp;
+      const resolvedSrc = this._resolveDiskOrUrlSource(exp, bound);
+      if (!resolvedSrc) {
+        throw new AssetError('MISSING_RUNTIME_ASSET', `Cel exposure "${exp.drawingId || exp.celId}" has no resolvable asset source`, { exp });
+      }
+      return { ...exp, src: resolvedSrc };
+    });
+
+    const resolveCelClip = (clip) => {
+      if (!clip || typeof clip !== 'object') return clip;
+      const next = { ...clip };
+      if (Array.isArray(next.exposures)) next.exposures = resolveExposureList(next.exposures);
+      if (Array.isArray(next.cels)) next.cels = resolveExposureList(next.cels);
+      if (next.svgSrc && !next.svgContent) {
+        const resolvedSvgUrl = this._resolveDiskOrUrlSource({ src: next.svgSrc }, null);
+        next.svgSrc = resolvedSvgUrl;
+      }
+      return next;
+    };
+
+    const resolveXSheet = (xsheet) => {
+      if (!xsheet || typeof xsheet !== 'object') return xsheet;
+      const next = { ...xsheet };
+      if (Array.isArray(next.clips)) next.clips = next.clips.map(resolveCelClip);
+      if (Array.isArray(next.tracks)) {
+        next.tracks = next.tracks.map(tr => ({
+          ...tr,
+          clips: Array.isArray(tr.clips) ? tr.clips.map(resolveCelClip) : tr.clips
+        }));
+      }
+      return next;
+    };
+
     const resolveLayerList = (list = []) => list.map(layer => {
       const bound = layer.assetId ? bindMap.get(layer.assetId) : (layer.asset_id ? bindMap.get(layer.asset_id) : null);
-      const needsSource = Boolean(layer.assetId || layer.asset_id || layer.src || layer.filePath || layer.file_path);
-      if (!needsSource) return layer;
-      const resolvedSrc = this._resolveDiskOrUrlSource(layer, bound);
+      let nextLayer = layer;
+      if (layer.celClip) {
+        nextLayer = { ...nextLayer, celClip: resolveCelClip(layer.celClip) };
+      }
+      const needsSource = Boolean(nextLayer.assetId || nextLayer.asset_id || nextLayer.src || nextLayer.filePath || nextLayer.file_path);
+      if (!needsSource) return nextLayer;
+      const resolvedSrc = this._resolveDiskOrUrlSource(nextLayer, bound);
       if (!resolvedSrc) {
-        throw new AssetError('MISSING_RUNTIME_ASSET', `Layer "${layer.id || layer.character_id}" has no resolvable asset source`, {
-          layer
+        throw new AssetError('MISSING_RUNTIME_ASSET', `Layer "${nextLayer.id || nextLayer.character_id}" has no resolvable asset source`, {
+          layer: nextLayer
         });
       }
-      return { ...layer, src: resolvedSrc };
+      return { ...nextLayer, src: resolvedSrc };
     });
 
     if (Array.isArray(sceneCopy.layers)) {
       sceneCopy.layers = resolveLayerList(sceneCopy.layers);
     }
+    if (sceneCopy.xsheet) {
+      sceneCopy.xsheet = resolveXSheet(sceneCopy.xsheet);
+    }
 
     for (const sh of sceneCopy.shots || []) {
       if (Array.isArray(sh.layers)) sh.layers = resolveLayerList(sh.layers);
       if (Array.isArray(sh.character_positioning)) sh.character_positioning = resolveLayerList(sh.character_positioning);
+      if (sh.xsheet) sh.xsheet = resolveXSheet(sh.xsheet);
     }
 
     const timeline = buildSceneTimeline(sceneCopy);
@@ -338,13 +543,18 @@ export class DeterministicRenderer {
     const preparedScene = this._prepareScenePayload(sceneHandle);
     this.activeScene = preparedScene;
 
-    const readinessReport = await this._page.evaluate(async ({ cfg, width, height, postProcessing, strictAssetReadiness }) => {
+    const readinessReport = await this._page.evaluate(async ({
+      cfg, width, height, postProcessing, strictAssetReadiness, maxCacheEntries, celCacheCapacity, lookaheadFrames
+    }) => {
       const root = document.getElementById('stage');
       const stage = window.__ACS.mountHybridStage(root, cfg, {
         width,
         height,
         postProcessing,
-        strictAssetReadiness
+        strictAssetReadiness,
+        maxCacheEntries,
+        celCacheCapacity,
+        lookaheadFrames
       });
       window.__ACS.stage = stage;
       return await stage.waitUntilReady();
@@ -353,10 +563,17 @@ export class DeterministicRenderer {
       width: this.width,
       height: this.height,
       postProcessing: options.postProcessing ?? this.postProcessing,
-      strictAssetReadiness: this.strictAssetReadiness
+      strictAssetReadiness: this.strictAssetReadiness,
+      maxCacheEntries: options.maxCacheEntries ?? this.maxCacheEntries,
+      celCacheCapacity: options.celCacheCapacity ?? this.celCacheCapacity,
+      lookaheadFrames: options.lookaheadFrames ?? this.lookaheadFrames
     });
 
-    if (!readinessReport || readinessReport.failed > 0 || readinessReport.pending > 0) {
+    const hasStageFailure = !readinessReport || readinessReport.failed > 0;
+    const isSlidingMode = Boolean(preparedScene.config.xsheet || preparedScene.config.shots?.some(s => s.xsheet)
+      || [...(preparedScene.config.layers || []), ...((preparedScene.config.shots || []).flatMap(s => s.layers || []))]
+        .some(l => Boolean(l.celClip)));
+    if (hasStageFailure || (!isSlidingMode && readinessReport.pending > 0)) {
       throw new AssetError('ASSET_READINESS_VIOLATION', `Scene "${preparedScene.config.scene_id}" failed asset readiness gate`, {
         readinessReport
       });
@@ -387,7 +604,10 @@ export class DeterministicRenderer {
     const tStart = performance.now();
     const browserEval = await this._page.evaluate(async ({ timestamp, strict }) => {
       const stage = window.__ACS.stage;
-      const { state, webgl } = stage.seek(timestamp, { strictAssetReadiness: strict });
+      const { state, webgl } = await stage.seekAsync(timestamp, {
+        strictAssetReadiness: strict,
+        awaitLookahead: true
+      });
 
       // Ensure compositor + WebGL flush settle cleanly before screenshot capture
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -400,7 +620,9 @@ export class DeterministicRenderer {
         webglStats: audit.webglStats,
         pipelineInfo: audit.pipelineInfo,
         assetReadiness: audit.assetReadiness,
+        assetCacheStats: audit.assetCacheStats,
         visibleLayers: audit.visibleLayers,
+        svgCelLayers: audit.svgCelLayers,
         zeroBoundsLayers: audit.zeroBoundsLayers
       };
     }, { timestamp: t, strict: this.strictAssetReadiness });
@@ -410,6 +632,10 @@ export class DeterministicRenderer {
 
     this._perf.framesRendered++;
     this._perf.totalFrameRenderMs += renderMs;
+    if (browserEval.assetCacheStats) {
+      this._perf.lastCacheStats = browserEval.assetCacheStats;
+      this._perf.peakCacheSize = Math.max(this._perf.peakCacheSize || 0, browserEval.assetCacheStats.size || 0);
+    }
     this._sampleMemoryAndGpu(browserEval.webglStats);
 
     const actualFrameIdx = frameIndex ?? browserEval.frameIndex ?? Math.round(t * this.fps);
@@ -419,6 +645,7 @@ export class DeterministicRenderer {
       assetReadiness: browserEval.assetReadiness,
       stageAudit: {
         visibleLayers: browserEval.visibleLayers,
+        svgCelLayers: browserEval.svgCelLayers,
         zeroBoundsLayers: browserEval.zeroBoundsLayers
       }
     }, {
@@ -444,9 +671,11 @@ export class DeterministicRenderer {
       pipelineInfo: browserEval.pipelineInfo,
       stageAudit: {
         visibleLayers: browserEval.visibleLayers,
+        svgCelLayers: browserEval.svgCelLayers,
         zeroBoundsLayers: browserEval.zeroBoundsLayers
       },
       assetReadiness: browserEval.assetReadiness,
+      assetCacheStats: browserEval.assetCacheStats || null,
       qc: cleanQc
     };
   }

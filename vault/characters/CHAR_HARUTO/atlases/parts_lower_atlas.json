@@ -1,0 +1,83 @@
+{
+  "atlasAssetId": "AST_CHAR_HARUTO_PARTS_LOWER_ATLAS",
+  "imageWidth": 1024,
+  "imageHeight": 476,
+  "pivot": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "frames": {
+    "upper_leg_r": {
+      "x": 4,
+      "y": 4,
+      "width": 123,
+      "height": 325,
+      "pivotX": 0.5,
+      "pivotY": 0.14
+    },
+    "upper_leg_l": {
+      "x": 131,
+      "y": 4,
+      "width": 123,
+      "height": 325,
+      "pivotX": 0.5,
+      "pivotY": 0.14
+    },
+    "lower_leg_r": {
+      "x": 258,
+      "y": 4,
+      "width": 105,
+      "height": 316,
+      "pivotX": 0.5,
+      "pivotY": 0.11
+    },
+    "lower_leg_l": {
+      "x": 367,
+      "y": 4,
+      "width": 104,
+      "height": 316,
+      "pivotX": 0.5,
+      "pivotY": 0.11
+    },
+    "jacket_collar_lapel": {
+      "x": 475,
+      "y": 4,
+      "width": 136,
+      "height": 288,
+      "pivotX": 0.5,
+      "pivotY": 0.25
+    },
+    "hips": {
+      "x": 615,
+      "y": 4,
+      "width": 252,
+      "height": 198,
+      "pivotX": 0.5,
+      "pivotY": 0.35
+    },
+    "foot_r": {
+      "x": 871,
+      "y": 4,
+      "width": 137,
+      "height": 139,
+      "pivotX": 0.58,
+      "pivotY": 0.25
+    },
+    "foot_l": {
+      "x": 4,
+      "y": 333,
+      "width": 136,
+      "height": 139,
+      "pivotX": 0.42,
+      "pivotY": 0.25
+    },
+    "wristband": {
+      "x": 144,
+      "y": 333,
+      "width": 86,
+      "height": 60,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    }
+  }
+}

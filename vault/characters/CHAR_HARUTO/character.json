@@ -1,0 +1,2492 @@
+{
+  "schema": "character_pack/v1",
+  "character_id": "CHAR_HARUTO",
+  "name": "Haruto Vance",
+  "role": "protagonist",
+  "baseHeightCm": 175,
+  "proportions": "1:7_athletic_teen_anime",
+  "lineArt": "Clean variable-weight dark navy/charcoal cel contour (#121624)",
+  "hair": "Spiky cobalt-navy hair (#1F355E) with bright cyan right-bangs highlight lock (#4CC9F0)",
+  "eyes": "Sharp golden-amber irises (#F4A236) with warm highlight catchlights",
+  "clothing": "Fitted navy asymmetrical cropped short-sleeve jacket (#223152) with white structured collar (#F4F7FC), charcoal high-neck tee (#2D3342), slim dark slate trousers (#1B212C), white-and-crimson sneakers (#EDF2F7/#D93848)",
+  "accessories": [
+    "Cyan/white left wristband",
+    "Asymmetrical off-white jacket collar trim"
+  ],
+  "palette": {
+    "skin": "#FCE1CE",
+    "hair": "#1F355E",
+    "hairHighlight": "#4CC9F0",
+    "eye": "#F4A236",
+    "jacket": "#223152",
+    "collar": "#F4F7FC",
+    "undershirt": "#2D3342",
+    "trousers": "#1B212C",
+    "sneakerAccent": "#D93848"
+  },
+  "paletteHexList": [
+    "#FCE1CE",
+    "#1F355E",
+    "#4CC9F0",
+    "#F4A236",
+    "#223152",
+    "#F4F7FC",
+    "#2D3342",
+    "#1B212C",
+    "#D93848"
+  ],
+  "defaultView": "front",
+  "originals": [
+    {
+      "originalId": "ORIG_IDENTITY_SHEET",
+      "category": "identity",
+      "filePath": "originals/identity_sheet.jpg",
+      "sha256": "7f89abd99a102a08e5aa54b03a7bc0fe1f3a2287309ca4ce8beb0f788e416abe",
+      "bytes": 460303,
+      "width": 1344,
+      "height": 756,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:57.846Z"
+    },
+    {
+      "originalId": "ORIG_TURNAROUND_4VIEW",
+      "category": "turnaround",
+      "filePath": "originals/turnaround_4view.jpg",
+      "sha256": "84f5684672eefb3836ec2c8860fe0f4a5f07118132429935bd8dedb61f7b5615",
+      "bytes": 612998,
+      "width": 1344,
+      "height": 756,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:58.005Z"
+    },
+    {
+      "originalId": "ORIG_EXPRESSIONS_3X2",
+      "category": "expressions",
+      "filePath": "originals/expressions_3x2.jpg",
+      "sha256": "9d639bad0942fd20cefd12675c9b70b32dff8b40addcab94598f1dae8b9f6a49",
+      "bytes": 656510,
+      "width": 1344,
+      "height": 756,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:58.175Z"
+    },
+    {
+      "originalId": "ORIG_PARTS_LOWER_2D",
+      "category": "parts_lower",
+      "filePath": "originals/parts_lower_2d.jpg",
+      "sha256": "a2aa82307b63d0501973ab02643861dc4b2b60b3ae06f6def5f6727d911a51c7",
+      "bytes": 522655,
+      "width": 1344,
+      "height": 756,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:58.324Z"
+    },
+    {
+      "originalId": "ORIG_POSES_6SHEET",
+      "category": "poses",
+      "filePath": "originals/poses_6sheet.jpg",
+      "sha256": "4101301b264c0028a34a07c76d510e4120fbedee89c83752147c7c01006c1b8a",
+      "bytes": 586286,
+      "width": 1248,
+      "height": 832,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:58.690Z"
+    },
+    {
+      "originalId": "ORIG_PARTS_UPPER_2D",
+      "category": "parts_upper",
+      "filePath": "originals/parts_upper_2d.jpg",
+      "sha256": "93e09920bbfa7948c060bf3a1ddae20b3ba02c76e99b6ed2e6dd86ba8d04fef9",
+      "bytes": 577351,
+      "width": 1344,
+      "height": 756,
+      "format": "jpg",
+      "notes": "",
+      "archivedAt": "2026-12-31T16:33:58.865Z"
+    }
+  ],
+  "turnarounds": {
+    "front": {
+      "id": "front",
+      "group": "turnarounds",
+      "filePath": "turnarounds/front.png",
+      "sourceOriginalId": "ORIG_TURNAROUND_4VIEW",
+      "sourceCropRect": {
+        "x": 115,
+        "y": 34,
+        "width": 351,
+        "height": 694,
+        "area": 81223
+      },
+      "matteMode": "green",
+      "width": 347,
+      "height": 690,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 347,
+        "height": 690,
+        "origWidth": 351,
+        "origHeight": 694
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "151f02e81ed7624424f266e73c9593ed646199b0f3fe36e03f6c5086a3369d29",
+      "bytes": 162823,
+      "qc": {
+        "width": 347,
+        "height": 690,
+        "hasTransparency": true,
+        "opaqueCount": 77998,
+        "transparentCount": 158073,
+        "transparentRatio": 0.6602,
+        "borderSemiCount": 3359,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9487,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:33:59.791Z"
+    },
+    "side": {
+      "id": "side",
+      "group": "turnarounds",
+      "filePath": "turnarounds/side.png",
+      "sourceOriginalId": "ORIG_TURNAROUND_4VIEW",
+      "sourceCropRect": {
+        "x": 499,
+        "y": 36,
+        "width": 134,
+        "height": 691,
+        "area": 51507
+      },
+      "matteMode": "green",
+      "width": 130,
+      "height": 687,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 130,
+        "height": 687,
+        "origWidth": 134,
+        "origHeight": 691
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "50b03acefdbd74cf4cafa85420552de14b5d26668cac4e47c280a33a4add78f3",
+      "bytes": 105943,
+      "qc": {
+        "width": 130,
+        "height": 687,
+        "hasTransparency": true,
+        "opaqueCount": 49783,
+        "transparentCount": 37733,
+        "transparentRatio": 0.4225,
+        "borderSemiCount": 1794,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9191,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:33:59.958Z"
+    },
+    "back": {
+      "id": "back",
+      "group": "turnarounds",
+      "filePath": "turnarounds/back.png",
+      "sourceOriginalId": "ORIG_TURNAROUND_4VIEW",
+      "sourceCropRect": {
+        "x": 668,
+        "y": 34,
+        "width": 328,
+        "height": 691,
+        "area": 79997
+      },
+      "matteMode": "green",
+      "width": 324,
+      "height": 688,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 324,
+        "height": 688,
+        "origWidth": 328,
+        "origHeight": 691
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "ef43181d8ecc7587bf6f1306d461b5ed9e5f54fc9d9487a599d89d4f290d8bde",
+      "bytes": 143096,
+      "qc": {
+        "width": 324,
+        "height": 688,
+        "hasTransparency": true,
+        "opaqueCount": 76947,
+        "transparentCount": 142757,
+        "transparentRatio": 0.6404,
+        "borderSemiCount": 3208,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9536,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:00.169Z"
+    },
+    "three_quarter": {
+      "id": "three_quarter",
+      "group": "turnarounds",
+      "filePath": "turnarounds/three_quarter.png",
+      "sourceOriginalId": "ORIG_TURNAROUND_4VIEW",
+      "sourceCropRect": {
+        "x": 1024,
+        "y": 34,
+        "width": 213,
+        "height": 698,
+        "area": 76715
+      },
+      "matteMode": "green",
+      "width": 210,
+      "height": 694,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 210,
+        "height": 694,
+        "origWidth": 213,
+        "origHeight": 698
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "62c79a02a8dda0e75b743ac98ee8111951d4f3f535ed727f5f5ca70226832fe0",
+      "bytes": 149947,
+      "qc": {
+        "width": 210,
+        "height": 694,
+        "hasTransparency": true,
+        "opaqueCount": 73798,
+        "transparentCount": 68873,
+        "transparentRatio": 0.4726,
+        "borderSemiCount": 3069,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9471,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:00.349Z"
+    }
+  },
+  "expressions": {
+    "identity_closeup": {
+      "id": "identity_closeup",
+      "group": "expressions",
+      "filePath": "expressions/identity_closeup.png",
+      "sourceOriginalId": "ORIG_IDENTITY_SHEET",
+      "sourceCropRect": {
+        "x": 654,
+        "y": 48,
+        "width": 634,
+        "height": 708,
+        "area": 236276
+      },
+      "matteMode": "green",
+      "width": 630,
+      "height": 706,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 630,
+        "height": 706,
+        "origWidth": 634,
+        "origHeight": 708
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "4b4351d1de9a20b271a689bbfd458ee4c85631708b67bd360dc8ac7b584ed8fd",
+      "bytes": 361867,
+      "qc": {
+        "width": 630,
+        "height": 706,
+        "hasTransparency": true,
+        "opaqueCount": 233220,
+        "transparentCount": 208393,
+        "transparentRatio": 0.4685,
+        "borderSemiCount": 3167,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9356,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:33:59.413Z"
+    },
+    "neutral": {
+      "id": "neutral",
+      "group": "expressions",
+      "filePath": "expressions/neutral.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 53,
+        "y": 19,
+        "width": 341,
+        "height": 365,
+        "area": 61791
+      },
+      "matteMode": "green",
+      "width": 337,
+      "height": 362,
+      "trimBox": {
+        "x": 2,
+        "y": 1,
+        "width": 337,
+        "height": 362,
+        "origWidth": 341,
+        "origHeight": 365
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "4df8b611c2a0e9c545d7e45a8eac929413bfe599cf6aa87ccaa5cb1b5d8c694a",
+      "bytes": 117745,
+      "qc": {
+        "width": 337,
+        "height": 362,
+        "hasTransparency": true,
+        "opaqueCount": 60379,
+        "transparentCount": 60139,
+        "transparentRatio": 0.493,
+        "borderSemiCount": 1476,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9229,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:00.708Z"
+    },
+    "happy": {
+      "id": "happy",
+      "group": "expressions",
+      "filePath": "expressions/happy.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 501,
+        "y": 19,
+        "width": 341,
+        "height": 365,
+        "area": 61824
+      },
+      "matteMode": "green",
+      "width": 337,
+      "height": 362,
+      "trimBox": {
+        "x": 2,
+        "y": 1,
+        "width": 337,
+        "height": 362,
+        "origWidth": 341,
+        "origHeight": 365
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "c72d5d86f51f7986246cabf6da2fe84acfc5243abf089d328c2bc52ed49c4c32",
+      "bytes": 120133,
+      "qc": {
+        "width": 337,
+        "height": 362,
+        "hasTransparency": true,
+        "opaqueCount": 60403,
+        "transparentCount": 60107,
+        "transparentRatio": 0.4927,
+        "borderSemiCount": 1484,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9121,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:00.859Z"
+    },
+    "angry": {
+      "id": "angry",
+      "group": "expressions",
+      "filePath": "expressions/angry.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 949,
+        "y": 19,
+        "width": 342,
+        "height": 365,
+        "area": 61901
+      },
+      "matteMode": "green",
+      "width": 338,
+      "height": 362,
+      "trimBox": {
+        "x": 2,
+        "y": 1,
+        "width": 338,
+        "height": 362,
+        "origWidth": 342,
+        "origHeight": 365
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "657b66a47cfbfa8538c4b7a350550535f475633f857d021dc5315c4efa0faa02",
+      "bytes": 119182,
+      "qc": {
+        "width": 338,
+        "height": 362,
+        "hasTransparency": true,
+        "opaqueCount": 60477,
+        "transparentCount": 60392,
+        "transparentRatio": 0.4936,
+        "borderSemiCount": 1487,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9093,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.019Z"
+    },
+    "sad": {
+      "id": "sad",
+      "group": "expressions",
+      "filePath": "expressions/sad.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 53,
+        "y": 397,
+        "width": 341,
+        "height": 359,
+        "area": 61865
+      },
+      "matteMode": "green",
+      "width": 337,
+      "height": 357,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 337,
+        "height": 357,
+        "origWidth": 341,
+        "origHeight": 359
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "a9dc88a117cb0317a5a3c7a710e74c4e5b4d6f8ce743004d999d33dc85a954b4",
+      "bytes": 115842,
+      "qc": {
+        "width": 337,
+        "height": 357,
+        "hasTransparency": true,
+        "opaqueCount": 60749,
+        "transparentCount": 58390,
+        "transparentRatio": 0.4853,
+        "borderSemiCount": 1170,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9182,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.170Z"
+    },
+    "surprised": {
+      "id": "surprised",
+      "group": "expressions",
+      "filePath": "expressions/surprised.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 501,
+        "y": 397,
+        "width": 342,
+        "height": 359,
+        "area": 61882
+      },
+      "matteMode": "green",
+      "width": 338,
+      "height": 358,
+      "trimBox": {
+        "x": 2,
+        "y": 1,
+        "width": 338,
+        "height": 358,
+        "origWidth": 342,
+        "origHeight": 359
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "f8ea33ccaf45d37003f146fec39ed7d8d8b9bdb8f99331dec1f8f1f1ab97f9b1",
+      "bytes": 118009,
+      "qc": {
+        "width": 338,
+        "height": 358,
+        "hasTransparency": true,
+        "opaqueCount": 60763,
+        "transparentCount": 59075,
+        "transparentRatio": 0.4882,
+        "borderSemiCount": 1166,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9158,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.327Z"
+    },
+    "determined": {
+      "id": "determined",
+      "group": "expressions",
+      "filePath": "expressions/determined.png",
+      "sourceOriginalId": "ORIG_EXPRESSIONS_3X2",
+      "sourceCropRect": {
+        "x": 949,
+        "y": 397,
+        "width": 342,
+        "height": 359,
+        "area": 61922
+      },
+      "matteMode": "green",
+      "width": 338,
+      "height": 357,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 338,
+        "height": 357,
+        "origWidth": 342,
+        "origHeight": 359
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "9ef89060e7d9aa531ed7dd296104f14cb382588b276aeebc09a24d8137b094f0",
+      "bytes": 116954,
+      "qc": {
+        "width": 338,
+        "height": 357,
+        "hasTransparency": true,
+        "opaqueCount": 60800,
+        "transparentCount": 58692,
+        "transparentRatio": 0.4864,
+        "borderSemiCount": 1174,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9212,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.473Z"
+    }
+  },
+  "parts": {
+    "hips": {
+      "id": "hips",
+      "group": "parts",
+      "filePath": "parts/hips.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 95,
+        "y": 65,
+        "width": 256,
+        "height": 202,
+        "area": 39610
+      },
+      "matteMode": "green",
+      "width": 252,
+      "height": 198,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 252,
+        "height": 198,
+        "origWidth": 256,
+        "origHeight": 202
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "attachment": {
+        "parentSocket": "root",
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "zOrder": 30
+      },
+      "overlapNotes": "Rounded hip thigh sockets",
+      "sha256": "feb69f5d3f24ba5b7f715475a300120e4eb0d16c06a9b6653cc478eabee11ce5",
+      "bytes": 53042,
+      "qc": {
+        "width": 252,
+        "height": 198,
+        "hasTransparency": true,
+        "opaqueCount": 38639,
+        "transparentCount": 10245,
+        "transparentRatio": 0.2053,
+        "borderSemiCount": 1012,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 1,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:02.977Z"
+    },
+    "upper_leg_r": {
+      "id": "upper_leg_r",
+      "group": "parts",
+      "filePath": "parts/upper_leg_r.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 526,
+        "y": 57,
+        "width": 127,
+        "height": 329,
+        "area": 29043
+      },
+      "matteMode": "green",
+      "width": 123,
+      "height": 325,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 123,
+        "height": 325,
+        "origWidth": 127,
+        "origHeight": 329
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.14
+      },
+      "attachment": {
+        "parentSocket": "hips",
+        "offset": {
+          "x": -55,
+          "y": 78
+        },
+        "zOrder": 26
+      },
+      "overlapNotes": "Rounded hip ball + knee cap",
+      "sha256": "0f9e5ae0acef2189508639413214869a7268aff25b3fe1411ee7e86bd6c0babd",
+      "bytes": 37796,
+      "qc": {
+        "width": 123,
+        "height": 325,
+        "hasTransparency": true,
+        "opaqueCount": 28163,
+        "transparentCount": 10907,
+        "transparentRatio": 0.2728,
+        "borderSemiCount": 905,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 1,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.119Z"
+    },
+    "upper_leg_l": {
+      "id": "upper_leg_l",
+      "group": "parts",
+      "filePath": "parts/upper_leg_l.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 680,
+        "y": 57,
+        "width": 127,
+        "height": 329,
+        "area": 29020
+      },
+      "matteMode": "green",
+      "width": 123,
+      "height": 325,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 123,
+        "height": 325,
+        "origWidth": 127,
+        "origHeight": 329
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.14
+      },
+      "attachment": {
+        "parentSocket": "hips",
+        "offset": {
+          "x": 55,
+          "y": 78
+        },
+        "zOrder": 26
+      },
+      "overlapNotes": "Rounded hip ball + knee cap",
+      "sha256": "578e874e8df29e2bf04d2beb51569b46ff8151e1150fa62ec49063e969d60c7d",
+      "bytes": 37426,
+      "qc": {
+        "width": 123,
+        "height": 325,
+        "hasTransparency": true,
+        "opaqueCount": 28167,
+        "transparentCount": 10926,
+        "transparentRatio": 0.2733,
+        "borderSemiCount": 882,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 1,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.267Z"
+    },
+    "wristband": {
+      "id": "wristband",
+      "group": "parts",
+      "filePath": "parts/wristband.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 1140,
+        "y": 106,
+        "width": 90,
+        "height": 64,
+        "area": 3150
+      },
+      "matteMode": "green",
+      "width": 86,
+      "height": 60,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 86,
+        "height": 60,
+        "origWidth": 90,
+        "origHeight": 64
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": {
+        "parentSocket": "lower_arm_l",
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "zOrder": 55
+      },
+      "overlapNotes": "Wrist wrap accessory",
+      "sha256": "ef24fa63eabed8178eda32c0ecfb25d5767fe9175dd64f53687646da5f2df2e4",
+      "bytes": 9061,
+      "qc": {
+        "width": 86,
+        "height": 60,
+        "hasTransparency": true,
+        "opaqueCount": 2907,
+        "transparentCount": 1997,
+        "transparentRatio": 0.387,
+        "borderSemiCount": 256,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.5967,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.406Z"
+    },
+    "jacket_collar_lapel": {
+      "id": "jacket_collar_lapel",
+      "group": "parts",
+      "filePath": "parts/jacket_collar_lapel.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 1117,
+        "y": 233,
+        "width": 140,
+        "height": 292,
+        "area": 12013
+      },
+      "matteMode": "green",
+      "width": 136,
+      "height": 288,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 136,
+        "height": 288,
+        "origWidth": 140,
+        "origHeight": 292
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.25
+      },
+      "attachment": {
+        "parentSocket": "torso",
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "zOrder": 48
+      },
+      "overlapNotes": "Asymmetrical collar lapel overlay",
+      "sha256": "76c9d12fd1483a30194594d9992699e6a32fd061b6aedb75c6729f90ee6c8fd1",
+      "bytes": 23573,
+      "qc": {
+        "width": 136,
+        "height": 288,
+        "hasTransparency": true,
+        "opaqueCount": 10733,
+        "transparentCount": 27118,
+        "transparentRatio": 0.6924,
+        "borderSemiCount": 1317,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8008,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.559Z"
+    },
+    "lower_leg_r": {
+      "id": "lower_leg_r",
+      "group": "parts",
+      "filePath": "parts/lower_leg_r.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 512,
+        "y": 397,
+        "width": 109,
+        "height": 320,
+        "area": 22556
+      },
+      "matteMode": "green",
+      "width": 105,
+      "height": 316,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 105,
+        "height": 316,
+        "origWidth": 109,
+        "origHeight": 320
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.11
+      },
+      "attachment": {
+        "parentSocket": "upper_leg_r",
+        "offset": {
+          "x": -59,
+          "y": 318
+        },
+        "zOrder": 24
+      },
+      "overlapNotes": "Rounded knee cap + ankle cuff",
+      "sha256": "8e8cbc0165c8114995ea20ba4161fbab2a808782d33e809d8f2ba9a24836b5c7",
+      "bytes": 32945,
+      "qc": {
+        "width": 105,
+        "height": 316,
+        "hasTransparency": true,
+        "opaqueCount": 21692,
+        "transparentCount": 10592,
+        "transparentRatio": 0.3192,
+        "borderSemiCount": 896,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 1,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.777Z"
+    },
+    "lower_leg_l": {
+      "id": "lower_leg_l",
+      "group": "parts",
+      "filePath": "parts/lower_leg_l.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 713,
+        "y": 397,
+        "width": 108,
+        "height": 320,
+        "area": 22492
+      },
+      "matteMode": "green",
+      "width": 104,
+      "height": 316,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 104,
+        "height": 316,
+        "origWidth": 108,
+        "origHeight": 320
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.11
+      },
+      "attachment": {
+        "parentSocket": "upper_leg_l",
+        "offset": {
+          "x": 59,
+          "y": 318
+        },
+        "zOrder": 24
+      },
+      "overlapNotes": "Rounded knee cap + ankle cuff",
+      "sha256": "c782724b94faa0510de63c0000c099dfd3538cc6a8169fe5d81677e8b278e29a",
+      "bytes": 32608,
+      "qc": {
+        "width": 104,
+        "height": 316,
+        "hasTransparency": true,
+        "opaqueCount": 21657,
+        "transparentCount": 10351,
+        "transparentRatio": 0.315,
+        "borderSemiCount": 856,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 1,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:03.924Z"
+    },
+    "foot_r": {
+      "id": "foot_r",
+      "group": "parts",
+      "filePath": "parts/foot_r.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 868,
+        "y": 577,
+        "width": 141,
+        "height": 143,
+        "area": 10431
+      },
+      "matteMode": "green",
+      "width": 137,
+      "height": 139,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 137,
+        "height": 139,
+        "origWidth": 141,
+        "origHeight": 143
+      },
+      "pivot": {
+        "x": 0.58,
+        "y": 0.25
+      },
+      "attachment": {
+        "parentSocket": "lower_leg_r",
+        "offset": {
+          "x": -55,
+          "y": 580
+        },
+        "zOrder": 22
+      },
+      "overlapNotes": "Rounded ankle sneaker collar",
+      "sha256": "acbe9c4e6f3a87ce0070a91dd3c065b042f591cf5064958d536b321aa53ff5ed",
+      "bytes": 22360,
+      "qc": {
+        "width": 137,
+        "height": 139,
+        "hasTransparency": true,
+        "opaqueCount": 9970,
+        "transparentCount": 8597,
+        "transparentRatio": 0.4515,
+        "borderSemiCount": 476,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8214,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.060Z"
+    },
+    "foot_l": {
+      "id": "foot_l",
+      "group": "parts",
+      "filePath": "parts/foot_l.png",
+      "sourceOriginalId": "ORIG_PARTS_LOWER_2D",
+      "sourceCropRect": {
+        "x": 1136,
+        "y": 577,
+        "width": 140,
+        "height": 143,
+        "area": 10390
+      },
+      "matteMode": "green",
+      "width": 136,
+      "height": 139,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 136,
+        "height": 139,
+        "origWidth": 140,
+        "origHeight": 143
+      },
+      "pivot": {
+        "x": 0.42,
+        "y": 0.25
+      },
+      "attachment": {
+        "parentSocket": "lower_leg_l",
+        "offset": {
+          "x": 55,
+          "y": 580
+        },
+        "zOrder": 22
+      },
+      "overlapNotes": "Rounded ankle sneaker collar",
+      "sha256": "fd4279329e6e4afc5c639757f6966901c0841ced9cb0ac5663809c15a0931db8",
+      "bytes": 22369,
+      "qc": {
+        "width": 136,
+        "height": 139,
+        "hasTransparency": true,
+        "opaqueCount": 9920,
+        "transparentCount": 8502,
+        "transparentRatio": 0.4497,
+        "borderSemiCount": 482,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8206,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.204Z"
+    },
+    "head": {
+      "id": "head",
+      "group": "parts",
+      "filePath": "parts/head.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 47,
+        "y": 70,
+        "width": 173,
+        "height": 271,
+        "area": 28848
+      },
+      "matteMode": "green",
+      "width": 169,
+      "height": 267,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 169,
+        "height": 267,
+        "origWidth": 173,
+        "origHeight": 271
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.88
+      },
+      "attachment": {
+        "parentSocket": "torso_neck",
+        "offset": {
+          "x": 0,
+          "y": -252
+        },
+        "zOrder": 34
+      },
+      "overlapNotes": "Rounded neck peg tucks cleanly inside torso collar socket",
+      "sha256": "04f2159ded01bd0a0ba17ce87c29a83fe89f56b864997d37582c2c3fe3c1fa78",
+      "bytes": 49411,
+      "qc": {
+        "width": 169,
+        "height": 267,
+        "hasTransparency": true,
+        "opaqueCount": 27802,
+        "transparentCount": 16241,
+        "transparentRatio": 0.3599,
+        "borderSemiCount": 1080,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9112,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.512Z"
+    },
+    "hair_front": {
+      "id": "hair_front",
+      "group": "parts",
+      "filePath": "parts/hair_front.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 291,
+        "y": 41,
+        "width": 223,
+        "height": 238,
+        "area": 20063
+      },
+      "matteMode": "green",
+      "width": 219,
+      "height": 234,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 219,
+        "height": 234,
+        "origWidth": 223,
+        "origHeight": 238
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.55
+      },
+      "attachment": {
+        "parentSocket": "head",
+        "offset": {
+          "x": 0,
+          "y": -366
+        },
+        "zOrder": 52
+      },
+      "overlapNotes": "Spiky front bangs & side locks wrap forehead over head face",
+      "sha256": "7aa48cf659aacf76cc18ee6861a4870876f6e0c9b2d14a853acee18f21b064dd",
+      "bytes": 45290,
+      "qc": {
+        "width": 219,
+        "height": 234,
+        "hasTransparency": true,
+        "opaqueCount": 18110,
+        "transparentCount": 31062,
+        "transparentRatio": 0.6061,
+        "borderSemiCount": 2074,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9451,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.652Z"
+    },
+    "hair_back": {
+      "id": "hair_back",
+      "group": "parts",
+      "filePath": "parts/hair_back.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 559,
+        "y": 40,
+        "width": 226,
+        "height": 247,
+        "area": 30464
+      },
+      "matteMode": "green",
+      "width": 223,
+      "height": 243,
+      "trimBox": {
+        "x": 1,
+        "y": 2,
+        "width": 223,
+        "height": 243,
+        "origWidth": 226,
+        "origHeight": 247
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "attachment": {
+        "parentSocket": "head",
+        "offset": {
+          "x": 0,
+          "y": -354
+        },
+        "zOrder": 18
+      },
+      "overlapNotes": "Back crown & nape silhouette sits cleanly behind head & neck",
+      "sha256": "b6e326c62ba8c6891215d1e6969d567bea0df17073a1fcf1b08c9dd8c3aabaee",
+      "bytes": 49280,
+      "qc": {
+        "width": 223,
+        "height": 243,
+        "hasTransparency": true,
+        "opaqueCount": 29163,
+        "transparentCount": 23645,
+        "transparentRatio": 0.4363,
+        "borderSemiCount": 1381,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9671,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.805Z"
+    },
+    "torso": {
+      "id": "torso",
+      "group": "parts",
+      "filePath": "parts/torso.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 825,
+        "y": 43,
+        "width": 230,
+        "height": 318,
+        "area": 52092
+      },
+      "matteMode": "green",
+      "width": 226,
+      "height": 314,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 226,
+        "height": 314,
+        "origWidth": 230,
+        "origHeight": 318
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.82
+      },
+      "attachment": {
+        "parentSocket": "hips",
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "zOrder": 40
+      },
+      "overlapNotes": "Un-occluded asymmetrical jacket & charcoal high-neck with rounded shoulder & neck sockets",
+      "sha256": "c459ef64d60c1b2e80ff5900ca58f170b8004097eac553efb1f99a9558eb3a9e",
+      "bytes": 78850,
+      "qc": {
+        "width": 226,
+        "height": 314,
+        "hasTransparency": true,
+        "opaqueCount": 50788,
+        "transparentCount": 18804,
+        "transparentRatio": 0.265,
+        "borderSemiCount": 1372,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9726,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:04.958Z"
+    },
+    "upper_arm_l": {
+      "id": "upper_arm_l",
+      "group": "parts",
+      "filePath": "parts/upper_arm_l.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 1144,
+        "y": 67,
+        "width": 126,
+        "height": 268,
+        "area": 18847
+      },
+      "matteMode": "green",
+      "width": 122,
+      "height": 264,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 122,
+        "height": 264,
+        "origWidth": 126,
+        "origHeight": 268
+      },
+      "pivot": {
+        "x": 0.34,
+        "y": 0.16
+      },
+      "attachment": {
+        "parentSocket": "shoulder_l",
+        "offset": {
+          "x": 96,
+          "y": -278
+        },
+        "zOrder": 35
+      },
+      "overlapNotes": "Rounded sleeve shoulder cap & lower elbow ball joint",
+      "sha256": "b78684b3de29ec67cad61f98526e382a3ff266209c3822a6ca2dc9839246d7dc",
+      "bytes": 33251,
+      "qc": {
+        "width": 122,
+        "height": 264,
+        "hasTransparency": true,
+        "opaqueCount": 18090,
+        "transparentCount": 13323,
+        "transparentRatio": 0.4137,
+        "borderSemiCount": 795,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9253,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.097Z"
+    },
+    "upper_arm_r": {
+      "id": "upper_arm_r",
+      "group": "parts",
+      "filePath": "parts/upper_arm_r.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 74,
+        "y": 432,
+        "width": 125,
+        "height": 269,
+        "area": 18851
+      },
+      "matteMode": "green",
+      "width": 121,
+      "height": 265,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 121,
+        "height": 265,
+        "origWidth": 125,
+        "origHeight": 269
+      },
+      "pivot": {
+        "x": 0.66,
+        "y": 0.16
+      },
+      "attachment": {
+        "parentSocket": "shoulder_r",
+        "offset": {
+          "x": -96,
+          "y": -278
+        },
+        "zOrder": 35
+      },
+      "overlapNotes": "Rounded sleeve shoulder cap & lower elbow ball joint",
+      "sha256": "aa6dfaa9ab28771cd298d548bd2306e15283067c0fe80e7e7986bd09b6e5dce7",
+      "bytes": 33079,
+      "qc": {
+        "width": 121,
+        "height": 265,
+        "hasTransparency": true,
+        "opaqueCount": 18094,
+        "transparentCount": 13172,
+        "transparentRatio": 0.4108,
+        "borderSemiCount": 799,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9289,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.236Z"
+    },
+    "lower_arm_l": {
+      "id": "lower_arm_l",
+      "group": "parts",
+      "filePath": "parts/lower_arm_l.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 362,
+        "y": 417,
+        "width": 82,
+        "height": 300,
+        "area": 16558
+      },
+      "matteMode": "green",
+      "width": 78,
+      "height": 296,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 78,
+        "height": 296,
+        "origWidth": 82,
+        "origHeight": 300
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.12
+      },
+      "attachment": {
+        "parentSocket": "elbow_l",
+        "offset": {
+          "x": 146,
+          "y": -124
+        },
+        "zOrder": 38
+      },
+      "overlapNotes": "Rounded elbow socket + cyan/white wristband + rounded wrist peg",
+      "sha256": "654a3762deacb8cac3acdfdf2eff12cebe4e3ff212aa8b58f9544bfacab3166d",
+      "bytes": 29379,
+      "qc": {
+        "width": 78,
+        "height": 296,
+        "hasTransparency": true,
+        "opaqueCount": 15726,
+        "transparentCount": 6494,
+        "transparentRatio": 0.2813,
+        "borderSemiCount": 868,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8776,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.381Z"
+    },
+    "lower_arm_r": {
+      "id": "lower_arm_r",
+      "group": "parts",
+      "filePath": "parts/lower_arm_r.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 630,
+        "y": 417,
+        "width": 82,
+        "height": 300,
+        "area": 16346
+      },
+      "matteMode": "green",
+      "width": 78,
+      "height": 296,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 78,
+        "height": 296,
+        "origWidth": 82,
+        "origHeight": 300
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.12
+      },
+      "attachment": {
+        "parentSocket": "elbow_r",
+        "offset": {
+          "x": -146,
+          "y": -124
+        },
+        "zOrder": 38
+      },
+      "overlapNotes": "Rounded elbow socket + rounded wrist peg",
+      "sha256": "ff9f226dac7429b9ec8202314659e65fbaf6fbcba32b638a48aa7eae0793077b",
+      "bytes": 25324,
+      "qc": {
+        "width": 78,
+        "height": 296,
+        "hasTransparency": true,
+        "opaqueCount": 15539,
+        "transparentCount": 6716,
+        "transparentRatio": 0.2909,
+        "borderSemiCount": 833,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8998,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.528Z"
+    },
+    "hand_r": {
+      "id": "hand_r",
+      "group": "parts",
+      "filePath": "parts/hand_r.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 859,
+        "y": 466,
+        "width": 150,
+        "height": 217,
+        "area": 14694
+      },
+      "matteMode": "green",
+      "width": 146,
+      "height": 214,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 146,
+        "height": 214,
+        "origWidth": 150,
+        "origHeight": 217
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.16
+      },
+      "attachment": {
+        "parentSocket": "wrist_r",
+        "offset": {
+          "x": -184,
+          "y": 18
+        },
+        "zOrder": 36
+      },
+      "overlapNotes": "Rounded wrist socket tucks cleanly into forearm wrist cuff",
+      "sha256": "7599f61d9092f7476f5c5101825307df2a8197cb1fa02c142cca2747ac6eabbd",
+      "bytes": 30631,
+      "qc": {
+        "width": 146,
+        "height": 214,
+        "hasTransparency": true,
+        "opaqueCount": 13448,
+        "transparentCount": 16491,
+        "transparentRatio": 0.5278,
+        "borderSemiCount": 1305,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8821,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.669Z"
+    },
+    "hand_l": {
+      "id": "hand_l",
+      "group": "parts",
+      "filePath": "parts/hand_l.png",
+      "sourceOriginalId": "ORIG_PARTS_UPPER_2D",
+      "sourceCropRect": {
+        "x": 1138,
+        "y": 466,
+        "width": 150,
+        "height": 218,
+        "area": 14704
+      },
+      "matteMode": "green",
+      "width": 146,
+      "height": 214,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 146,
+        "height": 214,
+        "origWidth": 150,
+        "origHeight": 218
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.16
+      },
+      "attachment": {
+        "parentSocket": "wrist_l",
+        "offset": {
+          "x": 184,
+          "y": 18
+        },
+        "zOrder": 36
+      },
+      "overlapNotes": "Rounded wrist socket tucks cleanly into forearm wrist cuff",
+      "sha256": "4c0496d2f153c49fd01ed091d45b8f705367cbb0a4dd73530197f2a13afe7939",
+      "bytes": 30748,
+      "qc": {
+        "width": 146,
+        "height": 214,
+        "hasTransparency": true,
+        "opaqueCount": 13451,
+        "transparentCount": 16499,
+        "transparentRatio": 0.5281,
+        "borderSemiCount": 1294,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8784,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:05.805Z"
+    }
+  },
+  "poses": {
+    "identity_full": {
+      "id": "identity_full",
+      "group": "poses",
+      "filePath": "poses/identity_full.png",
+      "sourceOriginalId": "ORIG_IDENTITY_SHEET",
+      "sourceCropRect": {
+        "x": 161,
+        "y": 34,
+        "width": 351,
+        "height": 694,
+        "area": 80806
+      },
+      "matteMode": "green",
+      "width": 347,
+      "height": 690,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 347,
+        "height": 690,
+        "origWidth": 351,
+        "origHeight": 694
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "11670348f95538928cecb473cba181adb5af3587d964078175b53b6f93401e11",
+      "bytes": 166342,
+      "qc": {
+        "width": 347,
+        "height": 690,
+        "hasTransparency": true,
+        "opaqueCount": 76604,
+        "transparentCount": 158446,
+        "transparentRatio": 0.6618,
+        "borderSemiCount": 4380,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9456,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:33:59.221Z"
+    },
+    "standing": {
+      "id": "standing",
+      "group": "poses",
+      "filePath": "poses/standing.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 147,
+        "y": 22,
+        "width": 127,
+        "height": 386,
+        "area": 23495
+      },
+      "matteMode": "green",
+      "width": 123,
+      "height": 382,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 123,
+        "height": 382,
+        "origWidth": 127,
+        "origHeight": 386
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "8a61e5d5b7af6fb618eb85966618f83821804a9e31e6326c9fb430449d87595b",
+      "bytes": 55369,
+      "qc": {
+        "width": 123,
+        "height": 382,
+        "hasTransparency": true,
+        "opaqueCount": 22131,
+        "transparentCount": 23433,
+        "transparentRatio": 0.4987,
+        "borderSemiCount": 1422,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9431,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.820Z"
+    },
+    "walking": {
+      "id": "walking",
+      "group": "poses",
+      "filePath": "poses/walking.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 543,
+        "y": 22,
+        "width": 167,
+        "height": 382,
+        "area": 23455
+      },
+      "matteMode": "green",
+      "width": 163,
+      "height": 378,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 163,
+        "height": 378,
+        "origWidth": 167,
+        "origHeight": 382
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "8d6532bf645a01ccec4007f52bc5a18055c773804a9a6df16e8f961328bb395c",
+      "bytes": 59260,
+      "qc": {
+        "width": 163,
+        "height": 378,
+        "hasTransparency": true,
+        "opaqueCount": 22045,
+        "transparentCount": 38079,
+        "transparentRatio": 0.618,
+        "borderSemiCount": 1490,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9141,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:01.967Z"
+    },
+    "running": {
+      "id": "running",
+      "group": "poses",
+      "filePath": "poses/running.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 906,
+        "y": 51,
+        "width": 264,
+        "height": 353,
+        "area": 26574
+      },
+      "matteMode": "green",
+      "width": 260,
+      "height": 349,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 260,
+        "height": 349,
+        "origWidth": 264,
+        "origHeight": 353
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "54c000e4fba60f49b2d8267461e10bd2b4d2168d673c75e2e64434db05f7661a",
+      "bytes": 68834,
+      "qc": {
+        "width": 260,
+        "height": 349,
+        "hasTransparency": true,
+        "opaqueCount": 25129,
+        "transparentCount": 64102,
+        "transparentRatio": 0.7064,
+        "borderSemiCount": 1509,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8994,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:02.110Z"
+    },
+    "jumping": {
+      "id": "jumping",
+      "group": "poses",
+      "filePath": "poses/jumping.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 70,
+        "y": 426,
+        "width": 270,
+        "height": 393,
+        "area": 23936
+      },
+      "matteMode": "green",
+      "width": 266,
+      "height": 389,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 266,
+        "height": 389,
+        "origWidth": 270,
+        "origHeight": 393
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "55adb7687ff02eab7cc15266a2ae10a8dc14990af545f0dcf7c9fa7448024332",
+      "bytes": 63668,
+      "qc": {
+        "width": 266,
+        "height": 389,
+        "hasTransparency": true,
+        "opaqueCount": 22565,
+        "transparentCount": 79474,
+        "transparentRatio": 0.7681,
+        "borderSemiCount": 1435,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.8994,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:02.286Z"
+    },
+    "landing": {
+      "id": "landing",
+      "group": "poses",
+      "filePath": "poses/landing.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 506,
+        "y": 485,
+        "width": 268,
+        "height": 331,
+        "area": 25476
+      },
+      "matteMode": "green",
+      "width": 264,
+      "height": 327,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 264,
+        "height": 327,
+        "origWidth": 268,
+        "origHeight": 331
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "80d73b21ebed9e63a43f280f774605af78789ea6b7696a709bfaca2db58642c4",
+      "bytes": 64257,
+      "qc": {
+        "width": 264,
+        "height": 327,
+        "hasTransparency": true,
+        "opaqueCount": 24031,
+        "transparentCount": 60778,
+        "transparentRatio": 0.704,
+        "borderSemiCount": 1519,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9315,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:02.450Z"
+    },
+    "dynamic_action": {
+      "id": "dynamic_action",
+      "group": "poses",
+      "filePath": "poses/dynamic_action.png",
+      "sourceOriginalId": "ORIG_POSES_6SHEET",
+      "sourceCropRect": {
+        "x": 875,
+        "y": 482,
+        "width": 331,
+        "height": 323,
+        "area": 26942
+      },
+      "matteMode": "green",
+      "width": 327,
+      "height": 319,
+      "trimBox": {
+        "x": 2,
+        "y": 2,
+        "width": 327,
+        "height": 319,
+        "origWidth": 331,
+        "origHeight": 323
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "attachment": null,
+      "overlapNotes": "",
+      "sha256": "8b91eeceaebdbcfa3b955293decee3e72e5a16603b93f8ded0e016ab5290b730",
+      "bytes": 66995,
+      "qc": {
+        "width": 327,
+        "height": 319,
+        "hasTransparency": true,
+        "opaqueCount": 25487,
+        "transparentCount": 77301,
+        "transparentRatio": 0.741,
+        "borderSemiCount": 1525,
+        "haloFringeCount": 0,
+        "haloFringeRatio": 0,
+        "paletteMatchRatio": 0.9305,
+        "passed": true
+      },
+      "preparedAt": "2026-12-31T16:34:02.588Z"
+    }
+  },
+  "atlases": {
+    "expressions_atlas": {
+      "atlasId": "expressions_atlas",
+      "filePath": "atlases/expressions_atlas.png",
+      "metaPath": "atlases/expressions_atlas.json",
+      "width": 1024,
+      "height": 1803,
+      "sha256": "9920054bbb1861a9db84fc2852213dc69eb10fe98ecaa9e6d0e6e2ce3254bf38",
+      "frameCount": 7,
+      "atlasMeta": {
+        "atlasAssetId": "AST_CHAR_HARUTO_EXPRESSIONS_ATLAS",
+        "imageWidth": 1024,
+        "imageHeight": 1803,
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "frames": {
+          "identity_closeup": {
+            "x": 4,
+            "y": 4,
+            "width": 630,
+            "height": 706,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "neutral_closeup"
+          },
+          "angry": {
+            "x": 638,
+            "y": 4,
+            "width": 338,
+            "height": 362,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "angry"
+          },
+          "neutral": {
+            "x": 4,
+            "y": 714,
+            "width": 337,
+            "height": 362,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "neutral"
+          },
+          "happy": {
+            "x": 345,
+            "y": 714,
+            "width": 337,
+            "height": 362,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "happy"
+          },
+          "surprised": {
+            "x": 4,
+            "y": 1080,
+            "width": 338,
+            "height": 358,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "surprised"
+          },
+          "determined": {
+            "x": 346,
+            "y": 1080,
+            "width": 338,
+            "height": 357,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "determined"
+          },
+          "sad": {
+            "x": 4,
+            "y": 1442,
+            "width": 337,
+            "height": 357,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "expression": "sad"
+          }
+        }
+      }
+    },
+    "poses_atlas": {
+      "atlasId": "poses_atlas",
+      "filePath": "atlases/poses_atlas.png",
+      "metaPath": "atlases/poses_atlas.json",
+      "width": 1024,
+      "height": 728,
+      "sha256": "1bad1464003f47a9014c322929bcfa7feb6c56ecc33789b4994fb27a1da593cd",
+      "frameCount": 6,
+      "atlasMeta": {
+        "atlasAssetId": "AST_CHAR_HARUTO_POSES_ATLAS",
+        "imageWidth": 1024,
+        "imageHeight": 728,
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "frames": {
+          "jumping": {
+            "x": 4,
+            "y": 4,
+            "width": 266,
+            "height": 389,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "jumping"
+          },
+          "standing": {
+            "x": 274,
+            "y": 4,
+            "width": 123,
+            "height": 382,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "standing"
+          },
+          "walking": {
+            "x": 401,
+            "y": 4,
+            "width": 163,
+            "height": 378,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "walking"
+          },
+          "running": {
+            "x": 568,
+            "y": 4,
+            "width": 260,
+            "height": 349,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "running"
+          },
+          "landing": {
+            "x": 4,
+            "y": 397,
+            "width": 264,
+            "height": 327,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "landing"
+          },
+          "dynamic_action": {
+            "x": 272,
+            "y": 397,
+            "width": 327,
+            "height": 319,
+            "pivotX": 0.5,
+            "pivotY": 0.96,
+            "pose": "dynamic_action"
+          }
+        }
+      }
+    },
+    "parts_lower_atlas": {
+      "atlasId": "parts_lower_atlas",
+      "filePath": "atlases/parts_lower_atlas.png",
+      "metaPath": "atlases/parts_lower_atlas.json",
+      "width": 1024,
+      "height": 476,
+      "sha256": "f9544894c0e1b9f328e23d056626b76ebc3e75f65540f260b7415e5823443661",
+      "frameCount": 9,
+      "atlasMeta": {
+        "atlasAssetId": "AST_CHAR_HARUTO_PARTS_LOWER_ATLAS",
+        "imageWidth": 1024,
+        "imageHeight": 476,
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "frames": {
+          "upper_leg_r": {
+            "x": 4,
+            "y": 4,
+            "width": 123,
+            "height": 325,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
+          "upper_leg_l": {
+            "x": 131,
+            "y": 4,
+            "width": 123,
+            "height": 325,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
+          "lower_leg_r": {
+            "x": 258,
+            "y": 4,
+            "width": 105,
+            "height": 316,
+            "pivotX": 0.5,
+            "pivotY": 0.11
+          },
+          "lower_leg_l": {
+            "x": 367,
+            "y": 4,
+            "width": 104,
+            "height": 316,
+            "pivotX": 0.5,
+            "pivotY": 0.11
+          },
+          "jacket_collar_lapel": {
+            "x": 475,
+            "y": 4,
+            "width": 136,
+            "height": 288,
+            "pivotX": 0.5,
+            "pivotY": 0.25
+          },
+          "hips": {
+            "x": 615,
+            "y": 4,
+            "width": 252,
+            "height": 198,
+            "pivotX": 0.5,
+            "pivotY": 0.35
+          },
+          "foot_r": {
+            "x": 871,
+            "y": 4,
+            "width": 137,
+            "height": 139,
+            "pivotX": 0.58,
+            "pivotY": 0.25
+          },
+          "foot_l": {
+            "x": 4,
+            "y": 333,
+            "width": 136,
+            "height": 139,
+            "pivotX": 0.42,
+            "pivotY": 0.25
+          },
+          "wristband": {
+            "x": 144,
+            "y": 333,
+            "width": 86,
+            "height": 60,
+            "pivotX": 0.5,
+            "pivotY": 0.5
+          }
+        }
+      }
+    },
+    "parts_upper_atlas": {
+      "atlasId": "parts_upper_atlas",
+      "filePath": "atlases/parts_upper_atlas.png",
+      "metaPath": "atlases/parts_upper_atlas.json",
+      "width": 1024,
+      "height": 569,
+      "sha256": "0b129460b4063aa387af801b3e38d51886f1e5fa7b55276240ea2d4ff43f1441",
+      "frameCount": 10,
+      "atlasMeta": {
+        "atlasAssetId": "AST_CHAR_HARUTO_PARTS_UPPER_ATLAS",
+        "imageWidth": 1024,
+        "imageHeight": 569,
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "frames": {
+          "torso": {
+            "x": 4,
+            "y": 4,
+            "width": 226,
+            "height": 314,
+            "pivotX": 0.5,
+            "pivotY": 0.82
+          },
+          "lower_arm_l": {
+            "x": 234,
+            "y": 4,
+            "width": 78,
+            "height": 296,
+            "pivotX": 0.5,
+            "pivotY": 0.12
+          },
+          "lower_arm_r": {
+            "x": 316,
+            "y": 4,
+            "width": 78,
+            "height": 296,
+            "pivotX": 0.5,
+            "pivotY": 0.12
+          },
+          "head": {
+            "x": 398,
+            "y": 4,
+            "width": 169,
+            "height": 267,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "upper_arm_r": {
+            "x": 571,
+            "y": 4,
+            "width": 121,
+            "height": 265,
+            "pivotX": 0.66,
+            "pivotY": 0.16
+          },
+          "upper_arm_l": {
+            "x": 696,
+            "y": 4,
+            "width": 122,
+            "height": 264,
+            "pivotX": 0.34,
+            "pivotY": 0.16
+          },
+          "hair_back": {
+            "x": 4,
+            "y": 322,
+            "width": 223,
+            "height": 243,
+            "pivotX": 0.5,
+            "pivotY": 0.5
+          },
+          "hair_front": {
+            "x": 231,
+            "y": 322,
+            "width": 219,
+            "height": 234,
+            "pivotX": 0.5,
+            "pivotY": 0.55
+          },
+          "hand_r": {
+            "x": 454,
+            "y": 322,
+            "width": 146,
+            "height": 214,
+            "pivotX": 0.5,
+            "pivotY": 0.16
+          },
+          "hand_l": {
+            "x": 604,
+            "y": 322,
+            "width": 146,
+            "height": 214,
+            "pivotX": 0.5,
+            "pivotY": 0.16
+          }
+        }
+      }
+    },
+    "parts_full_atlas": {
+      "atlasId": "parts_full_atlas",
+      "filePath": "atlases/parts_full_atlas.png",
+      "metaPath": "atlases/parts_full_atlas.json",
+      "width": 1024,
+      "height": 822,
+      "sha256": "2cf715e963318ca448dcc14f236cf63b78f33001e2ef024f2c994bfd0c7155b7",
+      "frameCount": 19,
+      "atlasMeta": {
+        "atlasAssetId": "AST_CHAR_HARUTO_PARTS_FULL_ATLAS",
+        "imageWidth": 1024,
+        "imageHeight": 822,
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "frames": {
+          "upper_leg_r": {
+            "x": 4,
+            "y": 4,
+            "width": 123,
+            "height": 325,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
+          "upper_leg_l": {
+            "x": 131,
+            "y": 4,
+            "width": 123,
+            "height": 325,
+            "pivotX": 0.5,
+            "pivotY": 0.14
+          },
+          "lower_leg_r": {
+            "x": 258,
+            "y": 4,
+            "width": 105,
+            "height": 316,
+            "pivotX": 0.5,
+            "pivotY": 0.11
+          },
+          "lower_leg_l": {
+            "x": 367,
+            "y": 4,
+            "width": 104,
+            "height": 316,
+            "pivotX": 0.5,
+            "pivotY": 0.11
+          },
+          "torso": {
+            "x": 475,
+            "y": 4,
+            "width": 226,
+            "height": 314,
+            "pivotX": 0.5,
+            "pivotY": 0.82
+          },
+          "lower_arm_l": {
+            "x": 705,
+            "y": 4,
+            "width": 78,
+            "height": 296,
+            "pivotX": 0.5,
+            "pivotY": 0.12
+          },
+          "lower_arm_r": {
+            "x": 787,
+            "y": 4,
+            "width": 78,
+            "height": 296,
+            "pivotX": 0.5,
+            "pivotY": 0.12
+          },
+          "jacket_collar_lapel": {
+            "x": 869,
+            "y": 4,
+            "width": 136,
+            "height": 288,
+            "pivotX": 0.5,
+            "pivotY": 0.25
+          },
+          "head": {
+            "x": 4,
+            "y": 333,
+            "width": 169,
+            "height": 267,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "upper_arm_r": {
+            "x": 177,
+            "y": 333,
+            "width": 121,
+            "height": 265,
+            "pivotX": 0.66,
+            "pivotY": 0.16
+          },
+          "upper_arm_l": {
+            "x": 302,
+            "y": 333,
+            "width": 122,
+            "height": 264,
+            "pivotX": 0.34,
+            "pivotY": 0.16
+          },
+          "hair_back": {
+            "x": 428,
+            "y": 333,
+            "width": 223,
+            "height": 243,
+            "pivotX": 0.5,
+            "pivotY": 0.5
+          },
+          "hair_front": {
+            "x": 655,
+            "y": 333,
+            "width": 219,
+            "height": 234,
+            "pivotX": 0.5,
+            "pivotY": 0.55
+          },
+          "hand_r": {
+            "x": 4,
+            "y": 604,
+            "width": 146,
+            "height": 214,
+            "pivotX": 0.5,
+            "pivotY": 0.16
+          },
+          "hand_l": {
+            "x": 154,
+            "y": 604,
+            "width": 146,
+            "height": 214,
+            "pivotX": 0.5,
+            "pivotY": 0.16
+          },
+          "hips": {
+            "x": 304,
+            "y": 604,
+            "width": 252,
+            "height": 198,
+            "pivotX": 0.5,
+            "pivotY": 0.35
+          },
+          "foot_r": {
+            "x": 560,
+            "y": 604,
+            "width": 137,
+            "height": 139,
+            "pivotX": 0.58,
+            "pivotY": 0.25
+          },
+          "foot_l": {
+            "x": 701,
+            "y": 604,
+            "width": 136,
+            "height": 139,
+            "pivotX": 0.42,
+            "pivotY": 0.25
+          },
+          "wristband": {
+            "x": 841,
+            "y": 604,
+            "width": 86,
+            "height": 60,
+            "pivotX": 0.5,
+            "pivotY": 0.5
+          }
+        }
+      }
+    }
+  },
+  "rigs": {},
+  "clips": {},
+  "reconstructedPreview": "previews/full_body_reconstructed.png",
+  "contactSheets": {
+    "turnarounds": "previews/turnarounds_contact_sheet.png",
+    "expressions": "previews/expressions_contact_sheet.png",
+    "poses": "previews/poses_contact_sheet.png",
+    "parts_upper": "previews/parts_upper_contact_sheet.png",
+    "parts_lower": "previews/parts_lower_contact_sheet.png",
+    "parts_all": "previews/parts_all_contact_sheet.png"
+  },
+  "createdAt": "2026-12-30T20:09:42.103Z",
+  "updatedAt": "2026-12-31T16:34:06.373Z"
+}

@@ -1,13 +1,16 @@
 # Dependencies
 node_modules/
 
-# Temporary / Intermediate Render Frames & Scratch Previews
-renders/
-**/renders/
-output/
-**/output/
-previews/
-**/previews/
+# Temporary / Intermediate Render Frames, Scratch Previews & Staging Copies
+/renders/
+projects/**/renders/
+/output/
+projects/**/output/
+/previews/
+projects/**/previews/
+vault/characters/*/previews/*
+!vault/characters/CHAR_HARUTO/previews/full_body_reconstructed.png
+vault/staging/
 tmp/
 .tmp/
 

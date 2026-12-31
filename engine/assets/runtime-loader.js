@@ -22,10 +22,14 @@ export class AssetReadinessManager {
       throw new ValidationError(`AssetReadinessManager maxCacheEntries must be a positive integer or Infinity, got ${cap}`);
     }
     this.maxCacheEntries = cap;
+    this.defaultLookahead = Number.isInteger(options.lookaheadFrames) && options.lookaheadFrames >= 0
+      ? options.lookaheadFrames
+      : 4;
     this.onEvict = typeof options.onEvict === 'function' ? options.onEvict : null;
-    this.records = new Map(); // assetId -> { assetId, src, status, element, width, height, error, pinned, cacheGroup, _promise }
+    this.records = new Map(); // assetId -> { assetId, src, status, element, width, height, estimatedBytes, error, pinned, cacheGroup, _promise }
     this._lru = new Set();    // insertion order of cached 'ready' entries (oldest first)
-    this._stats = { hits: 0, misses: 0, evictions: 0, loads: 0, failures: 0 };
+    this._stats = { hits: 0, misses: 0, evictions: 0, loads: 0, failures: 0, prefetches: 0, canceledPrefetches: 0 };
+    this._seekEpoch = 0;
   }
 
   _touchLru(assetId) {
@@ -45,15 +49,19 @@ export class AssetReadinessManager {
       } catch { /* ignore */ }
     }
     rec.element = null;
+    rec.estimatedBytes = 0;
     rec._promise = null;
   }
 
-  _evictIfNeeded(preserveId = null) {
+  _evictIfNeeded(preserveIds = null) {
     if (!Number.isFinite(this.maxCacheEntries)) return;
+    const preserveSet = preserveIds instanceof Set
+      ? preserveIds
+      : (preserveIds ? new Set(Array.isArray(preserveIds) ? preserveIds : [preserveIds]) : null);
     while (this._lru.size > this.maxCacheEntries) {
       let victimId = null;
       for (const candidateId of this._lru) {
-        if (candidateId === preserveId) continue;
+        if (preserveSet?.has(candidateId)) continue;
         const cand = this.records.get(candidateId);
         if (cand && cand.pinned) continue;
         victimId = candidateId;
@@ -86,13 +94,29 @@ export class AssetReadinessManager {
 
   getCacheStats() {
     const total = this._stats.hits + this._stats.misses;
+    let estimatedBytes = 0;
+    let pinnedCount = 0;
+    let unpinnedCached = 0;
+    for (const id of this._lru) {
+      const rec = this.records.get(id);
+      if (!rec) continue;
+      estimatedBytes += rec.estimatedBytes || 0;
+      if (rec.pinned) pinnedCount++;
+      else unpinnedCached++;
+    }
     return {
       hits: this._stats.hits,
       misses: this._stats.misses,
       evictions: this._stats.evictions,
       loads: this._stats.loads,
       failures: this._stats.failures,
+      prefetches: this._stats.prefetches,
+      canceledPrefetches: this._stats.canceledPrefetches,
       size: this._lru.size,
+      pinnedCached: pinnedCount,
+      unpinnedCached,
+      estimatedBytes,
+      estimatedMB: Number((estimatedBytes / (1024 * 1024)).toFixed(3)),
       capacity: this.maxCacheEntries,
       celCapacityDefault: DEFAULT_CEL_LRU_CAPACITY,
       hitRate: total > 0 ? Number((this._stats.hits / total).toFixed(4)) : 0
@@ -169,6 +193,7 @@ export class AssetReadinessManager {
       element: null,
       width: 0,
       height: 0,
+      estimatedBytes: 0,
       pinned: Boolean(options.pinned),
       cacheGroup: options.cacheGroup || 'static',
       error: null,
@@ -215,10 +240,11 @@ export class AssetReadinessManager {
         entry.element = img;
         entry.width = w;
         entry.height = h;
+        entry.estimatedBytes = w * h * 4;
         entry.status = 'ready';
         this._stats.loads++;
         this._touchLru(entry.assetId);
-        this._evictIfNeeded(entry.assetId);
+        this._evictIfNeeded(options.preserveIds || entry.assetId);
         return entry;
       } catch (err) {
         const wrapped = err instanceof AssetError
@@ -271,6 +297,77 @@ export class AssetReadinessManager {
     }
     const entries = [...this.records.keys()];
     await Promise.all(entries.map(id => this.loadAsset(id)));
+    return this.getReport();
+  }
+
+  /**
+   * Load all pinned/static essentials plus any explicitly requested initial asset IDs,
+   * without forcing every unpinned cel-sequence frame into memory at prepare() time.
+   */
+  async ensurePinnedAndWindowReady(initialRequiredIds = [], lookaheadIds = [], options = {}) {
+    const pinnedIds = [];
+    for (const [id, rec] of this.records.entries()) {
+      if (rec.pinned || rec.cacheGroup !== 'cel') {
+        pinnedIds.push(id);
+      }
+    }
+    return await this.ensureWindowReady([...new Set([...pinnedIds, ...initialRequiredIds])], lookaheadIds, options);
+  }
+
+  /**
+   * Sliding-window preloader with seek-epoch cancellation against rapid timeline scrubbing races.
+   * Ensures active-frame requiredAssetIds finish decoding and stay protected from eviction,
+   * while lookaheadAssetIds prefetch safely up to bounded capacity.
+   */
+  async ensureWindowReady(requiredAssetIds = [], lookaheadAssetIds = [], options = {}) {
+    const epoch = ++this._seekEpoch;
+    const requiredUnique = [...new Set(requiredAssetIds.filter(Boolean))];
+    const preserveSet = new Set(requiredUnique);
+    for (const [id, rec] of this.records.entries()) {
+      if (rec.pinned) preserveSet.add(id);
+    }
+
+    if (requiredUnique.length > 0) {
+      await Promise.all(requiredUnique.map(id => this.loadAsset(id, null, { preserveIds: preserveSet })));
+    }
+    if (this._seekEpoch !== epoch) {
+      this._stats.canceledPrefetches++;
+      return this.getReport();
+    }
+
+    const reqSet = new Set(requiredUnique);
+    const maxLookaheadBudget = Number.isFinite(this.maxCacheEntries)
+      ? Math.max(0, this.maxCacheEntries - preserveSet.size)
+      : lookaheadAssetIds.length;
+    const boundedLookahead = [...new Set(lookaheadAssetIds.filter(id => id && !reqSet.has(id)))]
+      .slice(0, maxLookaheadBudget);
+
+    const runLookahead = async () => {
+      for (const id of boundedLookahead) {
+        if (this._seekEpoch !== epoch) {
+          this._stats.canceledPrefetches++;
+          return;
+        }
+        const rec = this.records.get(id);
+        if (!rec || rec.status === 'failed') continue;
+        try {
+          if (rec.status !== 'ready') this._stats.prefetches++;
+          await this.loadAsset(id, null, { preserveIds: preserveSet });
+        } catch {
+          // Prefetch failure is surfaced cleanly when that frame becomes active
+        }
+      }
+    };
+
+    if (boundedLookahead.length > 0) {
+      const prefetchPromise = runLookahead();
+      if (options.awaitLookahead) {
+        await prefetchPromise;
+      } else {
+        this._pendingPrefetch = prefetchPromise.catch(() => {});
+      }
+    }
+
     return this.getReport();
   }
 

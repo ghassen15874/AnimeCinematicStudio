@@ -239,6 +239,7 @@ export const SCHEMAS = {
       },
       audio: { type: 'object' },
       emotional_purpose: { type: 'string', minLength: 1 },
+      xsheet: { type: ['object', 'null'] },
       asset_refs: { type: 'array', uniqueItems: true, items: { type: 'string', pattern: '^AST_[A-Z0-9_]{3,64}$' } },
       approval_status: { type: 'string', enum: ['draft', 'pending_review', 'approved', 'rejected'] }
     }
@@ -262,6 +263,7 @@ export const SCHEMAS = {
       lighting: { type: 'object' },
       effects: { type: 'object' },
       audio: { type: 'object' },
+      xsheet: { type: ['object', 'null'] },
       transition_in: { type: 'object' },
       transition_out: { type: 'object' },
       isolated: { type: 'boolean' },
@@ -433,6 +435,83 @@ export const SCHEMAS = {
       exposureCadence: { type: 'integer', enum: [1, 2, 3] },
       atlasRect: { type: 'object' },
       spriteAtlas: { type: 'object' }
+    }
+  },
+
+  cel_frame: {
+    $id: 'cel_frame.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['drawingId'],
+    properties: {
+      celId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      drawingId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      exposureFrames: { type: 'integer', minimum: 1, maximum: 7200 },
+      durationFrames: { type: 'integer', minimum: 1, maximum: 7200 },
+      hold: { type: 'boolean' },
+      assetId: { type: 'string', pattern: '^AST_[A-Z0-9_]{3,64}$' },
+      src: { type: 'string', minLength: 1 },
+      filePath: { type: 'string', minLength: 1 },
+      file_path: { type: 'string', minLength: 1 },
+      atlasRect: { type: 'object' },
+      spriteFrame: { type: ['integer', 'string'] },
+      svgGroupId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      zIndex: { type: 'number' },
+      opacity: { type: 'number', minimum: 0, maximum: 1 },
+      offsetX: { type: 'number' },
+      offsetY: { type: 'number' },
+      scaleX: { type: 'number' },
+      scaleY: { type: 'number' },
+      rotationDeg: { type: 'number' },
+      notes: { type: 'string' }
+    }
+  },
+
+  cel_clip: {
+    $id: 'cel_clip.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['clipId'],
+    properties: {
+      clipId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      name: { type: 'string', minLength: 1 },
+      layerId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      layerOrder: { type: 'number' },
+      zIndex: { type: 'number' },
+      fps: { type: 'integer', enum: [24, 30, 60] },
+      startFrame: { type: 'integer', minimum: 0 },
+      durationFrames: { type: 'integer', minimum: 1, maximum: 432000 },
+      cadence: { type: 'integer', enum: [1, 2, 3] },
+      exposureCadence: { type: 'integer', enum: [1, 2, 3] },
+      loop: { type: 'boolean' },
+      playbackMode: { type: 'string', enum: ['once', 'clamp', 'loop', 'ping_pong'] },
+      loopMode: { type: 'string', enum: ['once', 'clamp', 'loop', 'ping_pong'] },
+      celType: { type: 'string', enum: ['png_sequence', 'svg_groups', 'atlas', 'hybrid'] },
+      svgSrc: { type: 'string', minLength: 1 },
+      svgContent: { type: 'string', minLength: 1 },
+      pinned: { type: 'boolean' },
+      characterId: { type: 'string', pattern: '^CHAR_[A-Z0-9_]+$' },
+      visible: { type: 'boolean' },
+      exposures: { type: 'array', minItems: 1, items: { type: 'object' } },
+      cels: { type: 'array', minItems: 1, items: { type: 'object' } },
+      tags: { type: 'array', items: { type: 'string' } },
+      notes: { type: 'string' }
+    }
+  },
+
+  cel_xsheet: {
+    $id: 'cel_xsheet.schema.json',
+    type: 'object',
+    additionalProperties: false,
+    required: ['xsheetId'],
+    properties: {
+      xsheetId: { type: 'string', pattern: '^[a-zA-Z0-9_.:-]{1,128}$' },
+      title: { type: 'string', minLength: 1 },
+      fps: { type: 'integer', enum: [24, 30, 60] },
+      totalFrames: { type: 'integer', minimum: 1, maximum: 432000 },
+      tracks: { type: 'array', items: { type: 'object' } },
+      clips: { type: 'array', items: { type: 'object' } },
+      notes: { type: 'string' }
     }
   }
 };
@@ -633,6 +712,93 @@ function validateLayerOrCharAnimation(item, ptr, issues) {
   }
 }
 
+function validateCelFrameSemantics(frameSpec, ptr, issues) {
+  validateNode(frameSpec, SCHEMAS.cel_frame, ptr, issues);
+  if (!frameSpec || typeof frameSpec !== 'object') return;
+  if (frameSpec.atlasRect !== undefined && frameSpec.atlasRect !== null) {
+    validateNode(frameSpec.atlasRect, SCHEMAS.atlas_rect, `${ptr}.atlasRect`, issues);
+  }
+  if (frameSpec.spriteFrame !== undefined && frameSpec.spriteFrame !== null) {
+    validateSpriteFrameValue(frameSpec.spriteFrame, `${ptr}.spriteFrame`, issues);
+  }
+  if (frameSpec.exposureFrames !== undefined && frameSpec.durationFrames !== undefined && frameSpec.exposureFrames !== frameSpec.durationFrames) {
+    issues.push({
+      path: `${ptr}.durationFrames`,
+      code: 'CONFLICTING_EXPOSURE_DURATION',
+      message: 'exposureFrames and durationFrames conflict'
+    });
+  }
+}
+
+function validateCelClipSemantics(clipSpec, ptr, issues) {
+  validateNode(clipSpec, SCHEMAS.cel_clip, ptr, issues);
+  if (!clipSpec || typeof clipSpec !== 'object') return;
+  const exposures = Array.isArray(clipSpec.exposures)
+    ? clipSpec.exposures
+    : (Array.isArray(clipSpec.cels) ? clipSpec.cels : null);
+  if (!exposures || exposures.length === 0) {
+    issues.push({
+      path: `${ptr}.exposures`,
+      code: 'MISSING_EXPOSURES',
+      message: 'cel_clip requires a non-empty exposures (or cels) array'
+    });
+    return;
+  }
+  exposures.forEach((exp, idx) => {
+    const ePtr = `${ptr}.${Array.isArray(clipSpec.exposures) ? 'exposures' : 'cels'}[${idx}]`;
+    validateCelFrameSemantics(exp, ePtr, issues);
+  });
+}
+
+function validateCelXSheetSemantics(xsheetSpec, ptr, issues) {
+  validateNode(xsheetSpec, SCHEMAS.cel_xsheet, ptr, issues);
+  if (!xsheetSpec || typeof xsheetSpec !== 'object') return;
+  const trackList = Array.isArray(xsheetSpec.tracks) ? xsheetSpec.tracks : [];
+  const clipList = Array.isArray(xsheetSpec.clips) ? xsheetSpec.clips : [];
+  const seenClipIds = new Set();
+
+  clipList.forEach((clip, idx) => {
+    const cPtr = `${ptr}.clips[${idx}]`;
+    if (clip?.clipId) {
+      if (seenClipIds.has(clip.clipId)) {
+        issues.push({ path: `${cPtr}.clipId`, code: 'DUPLICATE_ID', message: `Duplicate clipId "${clip.clipId}"` });
+      }
+      seenClipIds.add(clip.clipId);
+    }
+    validateCelClipSemantics(clip, cPtr, issues);
+  });
+
+  const seenTrackIds = new Set();
+  trackList.forEach((tr, ti) => {
+    const tPtr = `${ptr}.tracks[${ti}]`;
+    if (!tr || typeof tr !== 'object' || typeof tr.trackId !== 'string' || tr.trackId.length === 0) {
+      issues.push({ path: `${tPtr}.trackId`, code: 'REQUIRED', message: 'X-sheet track requires trackId' });
+      return;
+    }
+    if (seenTrackIds.has(tr.trackId)) {
+      issues.push({ path: `${tPtr}.trackId`, code: 'DUPLICATE_ID', message: `Duplicate trackId "${tr.trackId}"` });
+    }
+    seenTrackIds.add(tr.trackId);
+    if (tr.layerOrder !== undefined && (typeof tr.layerOrder !== 'number' || !Number.isFinite(tr.layerOrder))) {
+      issues.push({ path: `${tPtr}.layerOrder`, code: 'TYPE', message: 'track.layerOrder must be a finite number' });
+    }
+    if (tr.clips !== undefined && !Array.isArray(tr.clips)) {
+      issues.push({ path: `${tPtr}.clips`, code: 'TYPE', message: 'track.clips must be an array' });
+      return;
+    }
+    (tr.clips || []).forEach((clip, ci) => {
+      const cPtr = `${tPtr}.clips[${ci}]`;
+      if (clip?.clipId) {
+        if (seenClipIds.has(clip.clipId)) {
+          issues.push({ path: `${cPtr}.clipId`, code: 'DUPLICATE_ID', message: `Duplicate clipId "${clip.clipId}"` });
+        }
+        seenClipIds.add(clip.clipId);
+      }
+      validateCelClipSemantics(clip, cPtr, issues);
+    });
+  });
+}
+
 export function validateDocument(schemaName, doc, { throwOnError = true } = {}) {
   const schema = SCHEMAS[schemaName];
   if (!schema) throw new Error(`Unknown schema "${schemaName}"`);
@@ -649,6 +815,15 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
   }
   if (schemaName === 'character_animation' && doc) {
     validateLayerOrCharAnimation(doc, '$', issues);
+  }
+  if (schemaName === 'cel_frame' && doc) {
+    validateCelFrameSemantics(doc, '$', issues);
+  }
+  if (schemaName === 'cel_clip' && doc) {
+    validateCelClipSemantics(doc, '$', issues);
+  }
+  if (schemaName === 'cel_xsheet' && doc) {
+    validateCelXSheetSemantics(doc, '$', issues);
   }
   if (schemaName === 'asset_record' && doc?.atlas) {
     validateSpriteAtlasSemantics(doc.atlas, '$.atlas', issues);
@@ -669,15 +844,18 @@ export function validateDocument(schemaName, doc, { throwOnError = true } = {}) 
   if (schemaName === 'shot' && doc) {
     (doc.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.layers[${j}]`, issues));
     (doc.character_positioning || []).forEach((cp, j) => validateLayerOrCharAnimation(cp, `$.character_positioning[${j}]`, issues));
+    if (doc.xsheet) validateCelXSheetSemantics(doc.xsheet, '$.xsheet', issues);
   }
   if (schemaName === 'scene' && doc) {
     (doc.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.layers[${j}]`, issues));
+    if (doc.xsheet) validateCelXSheetSemantics(doc.xsheet, '$.xsheet', issues);
     if (Array.isArray(doc.shots)) {
       validateUniqueIds(doc.shots, 'shot_id', '$.shots', issues);
       doc.shots.forEach((sh, i) => {
         validateNode(sh, SCHEMAS.shot, `$.shots[${i}]`, issues);
         (sh?.layers || []).forEach((l, j) => validateLayerOrCharAnimation(l, `$.shots[${i}].layers[${j}]`, issues));
         (sh?.character_positioning || []).forEach((cp, j) => validateLayerOrCharAnimation(cp, `$.shots[${i}].character_positioning[${j}]`, issues));
+        if (sh?.xsheet) validateCelXSheetSemantics(sh.xsheet, `$.shots[${i}].xsheet`, issues);
       });
     }
   }
