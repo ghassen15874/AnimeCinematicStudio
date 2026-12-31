@@ -10,6 +10,9 @@ const state = {
   selectedXSheetSceneId: null,
   selectedXSheetClipId: null,
   xsheetData: null,
+  selectedLipsyncSceneId: null,
+  selectedLipsyncShotId: null,
+  lipsyncData: null,
   vaultCharacters: [],
   capabilities: null
 };
@@ -364,7 +367,9 @@ async function refreshProjectState({ seekCurrent = true } = {}) {
   renderScenesBrowser();
   renderAssetsBrowser();
   renderInspector();
+  updateHistoryButtons(st.history);
   await refreshXSheetPanel();
+  await refreshLipsyncPanel();
   renderJobs();
   timeline.render(edl, preview.currentFrame, state.selectedClipId);
 
@@ -385,6 +390,13 @@ async function refreshAll() {
   } else {
     qs('ffmpeg-badge').textContent = 'FFmpeg Unavailable';
     qs('ffmpeg-badge').className = 'pill pill-bad';
+  }
+  if (caps.gpu?.name) {
+    qs('gpu-badge').textContent = `GPU: ${caps.gpu.name} (${caps.gpu.memoryUsedMb}/${caps.gpu.memoryTotalMb} MiB)`;
+    qs('gpu-badge').className = 'pill pill-safe';
+  } else {
+    qs('gpu-badge').textContent = 'GPU: Software Fallback';
+    qs('gpu-badge').className = 'pill';
   }
   renderProjectBrowser(projects);
   await Promise.all([refreshProjectState({ seekCurrent: true }), refreshVault()]);
@@ -476,6 +488,167 @@ function renderXSheetTable() {
     tr.addEventListener('click', () => preview.seekFrame(r.frame));
     tbody.appendChild(tr);
   }
+}
+
+function updateHistoryButtons(hist) {
+  const undoBtn = qs('btn-history-undo');
+  const redoBtn = qs('btn-history-redo');
+  if (!undoBtn || !redoBtn) return;
+  const h = hist || { canUndo: false, canRedo: false };
+  undoBtn.disabled = !h.canUndo;
+  redoBtn.disabled = !h.canRedo;
+  undoBtn.title = h.undoLabel ? `Undo: ${h.undoLabel}` : 'Nothing to undo';
+  redoBtn.title = h.redoLabel ? `Redo: ${h.redoLabel}` : 'Nothing to redo';
+}
+
+async function refreshLipsyncPanel() {
+  const scenes = state.projectState?.scenes || [];
+  const scSel = qs('ls-scene-select');
+  const shSel = qs('ls-shot-select');
+  if (!scSel || !shSel) return;
+  scSel.innerHTML = '';
+  for (const sc of scenes) {
+    const opt = document.createElement('option');
+    opt.value = sc.sceneId;
+    opt.textContent = `${sc.sceneId} — ${sc.title}`;
+    scSel.appendChild(opt);
+  }
+  if (scenes.length === 0) {
+    qs('ls-table-body').innerHTML = '<tr><td colspan="4">No scenes</td></tr>';
+    return;
+  }
+  if (!state.selectedLipsyncSceneId || !scenes.some(s => s.sceneId === state.selectedLipsyncSceneId)) {
+    state.selectedLipsyncSceneId = scenes[0].sceneId;
+  }
+  scSel.value = state.selectedLipsyncSceneId;
+  const activeScene = scenes.find(s => s.sceneId === state.selectedLipsyncSceneId);
+  shSel.innerHTML = '';
+  for (const sh of activeScene?.shots || []) {
+    const opt = document.createElement('option');
+    opt.value = sh.shot_id;
+    opt.textContent = `${sh.shot_id} (${sh.shot_type})`;
+    shSel.appendChild(opt);
+  }
+  if (!state.selectedLipsyncShotId || !(activeScene?.shots || []).some(s => s.shot_id === state.selectedLipsyncShotId)) {
+    state.selectedLipsyncShotId = activeScene?.shots?.[0]?.shot_id || '';
+  }
+  shSel.value = state.selectedLipsyncShotId;
+
+  if (!state.selectedLipsyncShotId) {
+    qs('ls-table-body').innerHTML = '<tr><td colspan="4">No shots</td></tr>';
+    return;
+  }
+  try {
+    const data = await StudioAPI.getLipsync(state.selectedLipsyncSceneId, state.selectedLipsyncShotId);
+    state.lipsyncData = data;
+    renderLipsyncTable();
+  } catch (err) {
+    qs('ls-table-body').innerHTML = `<tr><td colspan="4">${err.message}</td></tr>`;
+  }
+}
+
+function renderLipsyncTable() {
+  const tbody = qs('ls-table-body');
+  if (!tbody) return;
+  const events = state.lipsyncData?.visemeTrack?.events || [];
+  tbody.innerHTML = '';
+  if (events.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4">No viseme track on this shot — generate above</td></tr>';
+    return;
+  }
+  for (const ev of events) {
+    const tr = document.createElement('tr');
+    tr.className = 'xs-row';
+    tr.innerHTML = `
+      <td>${ev.startFrame}..${ev.endFrame}</td>
+      <td><strong>${ev.viseme}</strong></td>
+      <td>${ev.word || ev.phoneme || '—'}</td>
+      <td>${ev.locked ? 'LOCK' : '—'}</td>
+    `;
+    tr.addEventListener('click', () => {
+      qs('ls-start-frame').value = String(ev.startFrame);
+      qs('ls-end-frame').value = String(ev.endFrame);
+      qs('ls-viseme-select').value = ev.viseme;
+      qs('ls-locked-checkbox').checked = true;
+      preview.seekFrame(ev.startFrame);
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+function wireLipsyncAndHistoryControls() {
+  const undoBtn = qs('btn-history-undo');
+  const redoBtn = qs('btn-history-redo');
+  if (undoBtn) undoBtn.onclick = async () => {
+    try {
+      const res = await StudioAPI.undo();
+      await refreshProjectState({ seekCurrent: true });
+      updateHistoryButtons(res.summary);
+      showToast(`Undid ${res.label || 'action'}`);
+    } catch (err) { showToast(err.message, true); }
+  };
+  if (redoBtn) redoBtn.onclick = async () => {
+    try {
+      const res = await StudioAPI.redo();
+      await refreshProjectState({ seekCurrent: true });
+      updateHistoryButtons(res.summary);
+      showToast(`Redid ${res.label || 'action'}`);
+    } catch (err) { showToast(err.message, true); }
+  };
+
+  const btnLsRefresh = qs('btn-ls-refresh');
+  if (btnLsRefresh) btnLsRefresh.onclick = () => refreshLipsyncPanel();
+
+  const lsScene = qs('ls-scene-select');
+  if (lsScene) lsScene.onchange = () => {
+    state.selectedLipsyncSceneId = lsScene.value;
+    state.selectedLipsyncShotId = null;
+    refreshLipsyncPanel();
+  };
+  const lsShot = qs('ls-shot-select');
+  if (lsShot) lsShot.onchange = () => {
+    state.selectedLipsyncShotId = lsShot.value;
+    refreshLipsyncPanel();
+  };
+
+  const lsGenForm = qs('ls-generate-form');
+  if (lsGenForm) lsGenForm.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!state.selectedLipsyncSceneId || !state.selectedLipsyncShotId) return;
+    try {
+      const res = await StudioAPI.mutateLipsync({
+        sceneId: state.selectedLipsyncSceneId,
+        shotId: state.selectedLipsyncShotId,
+        action: 'generate_from_text',
+        text: qs('ls-dialogue-text').value,
+        language: qs('ls-language').value,
+        durationFrames: Number(qs('ls-duration-frames').value || 24)
+      });
+      state.lipsyncData = res;
+      await refreshProjectState({ seekCurrent: true });
+      showToast(`Generated ${res.visemeTrack?.language} viseme track (${res.visemeTrack?.events?.length || 0} events)`);
+    } catch (err) { showToast(err.message, true); }
+  };
+
+  const lsEditForm = qs('ls-edit-form');
+  if (lsEditForm) lsEditForm.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!state.selectedLipsyncSceneId || !state.selectedLipsyncShotId) return;
+    try {
+      const res = await StudioAPI.mutateLipsync({
+        sceneId: state.selectedLipsyncSceneId,
+        shotId: state.selectedLipsyncShotId,
+        action: 'edit_range',
+        startFrame: Number(qs('ls-start-frame').value),
+        endFrame: Number(qs('ls-end-frame').value),
+        viseme: qs('ls-viseme-select').value,
+        locked: Boolean(qs('ls-locked-checkbox').checked)
+      });
+      state.lipsyncData = res;
+      await refreshProjectState({ seekCurrent: true });
+      showToast('Applied locked manual viseme edit');
+    } catch (err) { showToast(err.message, true); }
+  };
 }
 
 function wireXSheetControls() {
@@ -630,6 +803,7 @@ function wireControls() {
   qs('btn-play-toggle').onclick = () => preview.togglePlay(qs('btn-play-toggle'));
 
   wireXSheetControls();
+  wireLipsyncAndHistoryControls();
 
   qs('tl-zoom').oninput = (e) => timeline.setZoom(Number(e.target.value));
 

@@ -18,11 +18,14 @@
 
       <div class="topbar-status">
         <span id="ffmpeg-badge" class="pill">FFmpeg: Checking...</span>
+        <span id="gpu-badge" class="pill">GPU: Checking...</span>
         <span id="disk-badge" class="pill">Disk: --</span>
         <span id="vram-badge" class="pill pill-safe">1-WebGL Context Guard Active</span>
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-history-undo" class="btn btn-xs" data-testid="btn-history-undo" disabled>Undo</button>
+        <button id="btn-history-redo" class="btn btn-xs" data-testid="btn-history-redo" disabled>Redo</button>
         <label class="inline-field">
           <span>Codec</span>
           <select id="export-codec">
@@ -149,6 +152,7 @@
         <div class="tab-bar" role="tablist">
           <button class="tab-btn active" data-right-tab="inspector" data-testid="tab-inspector">Inspector</button>
           <button class="tab-btn" data-right-tab="xsheet" data-testid="tab-xsheet">X-Sheet</button>
+          <button class="tab-btn" data-right-tab="lipsync" data-testid="tab-lipsync">Lip-Sync</button>
           <button class="tab-btn" data-right-tab="queue" data-testid="tab-queue">Render Queue &amp; QC</button>
         </div>
 
@@ -294,6 +298,83 @@
                 <tr><th>F#</th><th>Drawing</th><th>Exp</th><th>Hold</th><th>Clip</th></tr>
               </thead>
               <tbody id="xs-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="right-panel-lipsync" class="tab-body" data-testid="right-panel-lipsync">
+          <div class="section-head">
+            <span>Multilingual Lip-Sync &amp; Visemes</span>
+            <button id="btn-ls-refresh" class="btn btn-xs">Sync</button>
+          </div>
+
+          <div class="inspector-form">
+            <div class="two-col">
+              <label>Scene
+                <select id="ls-scene-select" data-testid="ls-scene-select"></select>
+              </label>
+              <label>Shot
+                <select id="ls-shot-select" data-testid="ls-shot-select"></select>
+              </label>
+            </div>
+          </div>
+
+          <form id="ls-generate-form" class="inspector-form">
+            <div class="subhead">Generate from Dialogue Text</div>
+            <label>Dialogue Line
+              <input id="ls-dialogue-text" type="text" placeholder="Follow my voice..." data-testid="ls-dialogue-text" />
+            </label>
+            <div class="two-col">
+              <label>Language
+                <select id="ls-language" data-testid="ls-language">
+                  <option value="auto">Auto (ar/en/ja)</option>
+                  <option value="en">English (en)</option>
+                  <option value="ja">Japanese (ja)</option>
+                  <option value="ar">Arabic (ar)</option>
+                </select>
+              </label>
+              <label>Duration (frames)
+                <input id="ls-duration-frames" type="number" min="4" step="1" value="24" data-testid="ls-duration-frames" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-ls-generate">Generate Viseme Track</button>
+          </form>
+
+          <form id="ls-edit-form" class="inspector-form">
+            <div class="subhead">Manual Viseme Override (Locks Interval)</div>
+            <div class="two-col">
+              <label>Start Frame <input id="ls-start-frame" type="number" min="0" step="1" value="0" data-testid="ls-start-frame" /></label>
+              <label>End Frame <input id="ls-end-frame" type="number" min="1" step="1" value="4" data-testid="ls-end-frame" /></label>
+            </div>
+            <div class="two-col">
+              <label>Viseme
+                <select id="ls-viseme-select" data-testid="ls-viseme-select">
+                  <option value="X">X (Rest)</option>
+                  <option value="M">M (M/B/P)</option>
+                  <option value="A">A (Open A)</option>
+                  <option value="I">I (Spread I)</option>
+                  <option value="U">U (Rounded U)</option>
+                  <option value="E">E (Mid E)</option>
+                  <option value="O">O (Round O)</option>
+                  <option value="FV">FV (F/V)</option>
+                  <option value="TH_L">TH_L (T/D/L/Th)</option>
+                </select>
+              </label>
+              <label class="inline-checkbox">
+                <input id="ls-locked-checkbox" type="checkbox" checked data-testid="ls-locked-checkbox" />
+                <span>Lock Override</span>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-accent" data-testid="btn-ls-apply-edit">Apply Viseme Edit</button>
+          </form>
+
+          <div class="subhead">Viseme Strip (Click row to seek &amp; edit)</div>
+          <div class="xs-table-wrap">
+            <table class="xs-table" data-testid="lipsync-table">
+              <thead>
+                <tr><th>Frames</th><th>Viseme</th><th>Token</th><th>Lock</th></tr>
+              </thead>
+              <tbody id="ls-table-body"></tbody>
             </table>
           </div>
         </div>

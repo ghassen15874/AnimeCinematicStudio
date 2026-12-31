@@ -10,6 +10,7 @@ export * from './animation/mesh-deformer.js';
 export * from './rigging/skeleton-2d.js';
 export * from './rigging/hybrid-cel-rig.js';
 export * from './facial/facial-rig.js';
+export * from './interaction/interaction-solver.js';
 export * from './assets/media-inspector.js';
 export * from './assets/asset-registry.js';
 export * from './assets/runtime-loader.js';

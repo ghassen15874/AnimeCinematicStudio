@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { frameToTime, buildSceneTimeline } from '../timeline/timeline.js';
 import { loadScene } from '../core/scene-manager.js';
 import { OutputManager, sha256Buffer } from '../output/output-manager.js';
-import { QualityControlEngine } from '../quality-control/qc-engine.js';
+import { QualityControlEngine, decodePngRgba } from '../quality-control/qc-engine.js';
 import { COMPOSITING_STAGES } from '../render2d/compositor-2d.js';
 import { EdlTimeline } from '../editing/edl-engine.js';
 import { SynchronizedTimeline } from '../editing/av-sync.js';
@@ -31,6 +32,144 @@ const MIME_TYPES = {
 function defaultPlaywrightLoader() {
   const { chromium } = require('../../../html-anime/node_modules/playwright');
   return chromium;
+}
+
+export function probeNvidiaSmi() {
+  try {
+    const out = execFileSync('nvidia-smi', [
+      '--query-gpu=name,driver_version,memory.total,memory.used,memory.free',
+      '--format=csv,noheader,nounits'
+    ], { encoding: 'utf8', timeout: 2000 }).trim();
+    if (!out) return null;
+    const parts = out.split('\n')[0].split(',').map(s => s.trim());
+    return {
+      name: parts[0] || null,
+      driverVersion: parts[1] || null,
+      memoryTotalMb: Number(parts[2]) || 0,
+      memoryUsedMb: Number(parts[3]) || 0,
+      memoryFreeMb: Number(parts[4]) || 0
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildChromiumGpuLaunchConfig(gpuBackend = 'swiftshader', { preferDiscreteGpu = true } = {}) {
+  if (gpuBackend === 'hardware') {
+    const env = { ...process.env };
+    if (preferDiscreteGpu) {
+      env.__NV_PRIME_RENDER_OFFLOAD = '1';
+      env.__GLX_VENDOR_LIBRARY_NAME = 'nvidia';
+    }
+    return {
+      requestedBackend: 'hardware',
+      args: [
+        '--use-gl=angle',
+        '--use-angle=gl',
+        '--enable-webgl',
+        '--ignore-gpu-blocklist'
+      ],
+      env
+    };
+  }
+  return {
+    requestedBackend: 'swiftshader',
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-webgl',
+      '--ignore-gpu-blocklist'
+    ],
+    env: { ...process.env }
+  };
+}
+
+export function isSoftwareWebGLRenderer(unmaskedRenderer = '', renderer = '') {
+  const txt = `${unmaskedRenderer || ''} ${renderer || ''}`;
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(txt);
+}
+
+/**
+ * Launch and inspect the actual WebGL driver reported by Chromium rather than trusting CLI flags.
+ */
+export async function probeGpuBackend({
+  gpuBackend = 'hardware',
+  preferDiscreteGpu = true,
+  executablePath = fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
+  chromiumLoader = defaultPlaywrightLoader
+} = {}) {
+  const nvidiaSmi = probeNvidiaSmi();
+  const launchCfg = buildChromiumGpuLaunchConfig(gpuBackend, { preferDiscreteGpu });
+  const chromium = chromiumLoader();
+  let browser = null;
+  try {
+    const opts = { headless: true, args: launchCfg.args, env: launchCfg.env };
+    if (executablePath) opts.executablePath = executablePath;
+    browser = await chromium.launch(opts);
+    const page = await browser.newPage();
+    const webgl = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return { ok: false, webgl2: false };
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return {
+        ok: true,
+        webgl2: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext,
+        vendor: gl.getParameter(gl.VENDOR),
+        renderer: gl.getParameter(gl.RENDERER),
+        unmaskedVendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : null,
+        unmaskedRenderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
+        maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE)
+      };
+    });
+    const isHardwareGpu = Boolean(webgl.ok) && !isSoftwareWebGLRenderer(webgl.unmaskedRenderer, webgl.renderer);
+    return {
+      requestedBackend: gpuBackend,
+      actualBackend: isHardwareGpu ? 'hardware' : (webgl.ok ? 'swiftshader' : 'unavailable'),
+      isHardwareGpu,
+      webgl,
+      nvidiaSmi
+    };
+  } finally {
+    if (browser) {
+      try { await browser.close(); } catch { /* ignore */ }
+    }
+  }
+}
+
+/**
+ * Pixel-exact RGB/RGBA parity metric across two rendered PNG buffers (e.g., SwiftShader vs RTX 3050 Hardware).
+ */
+export function comparePngBuffersParity(pngA, pngB) {
+  const a = decodePngRgba(pngA);
+  const b = decodePngRgba(pngB);
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new ValidationError(`Backend parity dimension mismatch (${a.width}x${a.height} vs ${b.width}x${b.height})`);
+  }
+  const pixelCount = a.width * a.height;
+  let sumAbs = 0;
+  let sumSq = 0;
+  let maxAbsDiff = 0;
+  for (let i = 0; i < pixelCount * 4; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const diff = Math.abs(a.rgba[i + c] - b.rgba[i + c]);
+      sumAbs += diff;
+      sumSq += diff * diff;
+      if (diff > maxAbsDiff) maxAbsDiff = diff;
+    }
+  }
+  const samples = pixelCount * 3;
+  const meanAbsErrorPerChannel = Number((sumAbs / samples).toFixed(4));
+  const rmsePerChannel = Number(Math.sqrt(sumSq / samples).toFixed(4));
+  return {
+    width: a.width,
+    height: a.height,
+    pixelCount,
+    meanAbsErrorPerChannel,
+    rmsePerChannel,
+    maxAbsDiff,
+    withinToleranceMae2: meanAbsErrorPerChannel <= 2.0
+  };
 }
 
 function assertCleanRelativePath(rel) {
@@ -109,6 +248,13 @@ export class DeterministicRenderer {
     this.height = options.height ?? 720;
     this.fps = options.fps ?? 24;
     this.executablePath = options.executablePath || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+    this.gpuBackend = options.gpuBackend || 'swiftshader';
+    if (!['swiftshader', 'hardware'].includes(this.gpuBackend)) {
+      throw new ValidationError(`Unsupported gpuBackend "${this.gpuBackend}" (expected "swiftshader" or "hardware")`);
+    }
+    this.preferDiscreteGpu = options.preferDiscreteGpu ?? true;
+    this.requireHardwareGpu = Boolean(options.requireHardwareGpu ?? false);
+    this.gpuInfo = null;
     this.maxConcurrency = 1; // Enforce 1 active high-resolution WebGL context for 4GB VRAM stability
     this.postProcessing = Boolean(options.postProcessing ?? false);
     this.strictAssetReadiness = options.strictAssetReadiness ?? true;
@@ -152,6 +298,7 @@ export class DeterministicRenderer {
       peakWebGLTextures: 0,
       peakWebGLRenderTargets: 0,
       peakEstimatedGpuMemoryMb: 0,
+      peakHostVramUsedMb: 0,
       peakCacheSize: 0,
       lastCacheStats: null
     };
@@ -167,6 +314,12 @@ export class DeterministicRenderer {
       this._perf.peakWebGLTextures = Math.max(this._perf.peakWebGLTextures, webglStats.textures || 0);
       this._perf.peakWebGLRenderTargets = Math.max(this._perf.peakWebGLRenderTargets, webglStats.renderTargets || 0);
       this._perf.peakEstimatedGpuMemoryMb = Math.max(this._perf.peakEstimatedGpuMemoryMb, webglStats.estimatedGpuMemoryMb || 0);
+    }
+    if (this.gpuBackend === 'hardware') {
+      const smi = probeNvidiaSmi();
+      if (smi?.memoryUsedMb) {
+        this._perf.peakHostVramUsedMb = Math.max(this._perf.peakHostVramUsedMb, smi.memoryUsedMb);
+      }
     }
   }
 
@@ -294,14 +447,11 @@ export class DeterministicRenderer {
     await this._startServer();
     try {
       const chromium = this._chromiumFactory();
+      const gpuLaunch = buildChromiumGpuLaunchConfig(this.gpuBackend, { preferDiscreteGpu: this.preferDiscreteGpu });
       const launchOpts = {
         headless: true,
-        args: [
-          '--use-gl=angle',
-          '--use-angle=swiftshader',
-          '--enable-webgl',
-          '--ignore-gpu-blocklist'
-        ]
+        args: gpuLaunch.args,
+        env: gpuLaunch.env
       };
       if (this.executablePath) launchOpts.executablePath = this.executablePath;
       this._browser = await chromium.launch(launchOpts);
@@ -309,6 +459,32 @@ export class DeterministicRenderer {
       this._page = await this._context.newPage();
       await this._page.goto(`${this._baseUrl}/__renderer_harness__.html`, { waitUntil: 'load' });
       await this._page.waitForFunction(() => Boolean(window.__ACS));
+
+      const probed = await this._page.evaluate(() => {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2') || c.getContext('webgl');
+        if (!gl) return { ok: false };
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        return {
+          ok: true,
+          vendor: gl.getParameter(gl.VENDOR),
+          renderer: gl.getParameter(gl.RENDERER),
+          unmaskedVendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : null,
+          unmaskedRenderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null
+        };
+      });
+      const isHw = Boolean(probed.ok) && !isSoftwareWebGLRenderer(probed.unmaskedRenderer, probed.renderer);
+      this.gpuInfo = {
+        requestedBackend: this.gpuBackend,
+        actualBackend: isHw ? 'hardware' : (probed.ok ? 'swiftshader' : 'unavailable'),
+        isHardwareGpu: isHw,
+        unmaskedVendor: probed.unmaskedVendor || null,
+        unmaskedRenderer: probed.unmaskedRenderer || probed.renderer || null,
+        nvidiaSmi: probeNvidiaSmi()
+      };
+      if (this.requireHardwareGpu && !isHw) {
+        throw new StudioError('HARDWARE_GPU_UNAVAILABLE', `Requested requireHardwareGpu=true but Chromium resolved "${this.gpuInfo.unmaskedRenderer}"`, this.gpuInfo);
+      }
     } catch (err) {
       await this.dispose();
       throw err;
@@ -316,7 +492,7 @@ export class DeterministicRenderer {
 
     this.initialized = true;
     this._sampleMemoryAndGpu();
-    return { ok: true, baseUrl: this._baseUrl, width: this.width, height: this.height, fps: this.fps };
+    return { ok: true, baseUrl: this._baseUrl, width: this.width, height: this.height, fps: this.fps, gpuInfo: this.gpuInfo };
   }
 
   _resolveDiskOrUrlSource(spec, bound) {

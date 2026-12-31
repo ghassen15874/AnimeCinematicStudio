@@ -25,7 +25,7 @@ import {
   applyManualVisemeEdits,
   evaluateVisemeAtFrame
 } from '../../engine/audio/lipsync-engine.js';
-import { DeterministicRenderer } from '../../engine/renderer/deterministic-renderer.js';
+import { DeterministicRenderer, probeNvidiaSmi } from '../../engine/renderer/deterministic-renderer.js';
 import {
   compileXSheet,
   createCelClipFromSequence,
@@ -979,7 +979,11 @@ export async function startStudioServer(options = {}) {
 
       if (pathname === '/api/capabilities' && req.method === 'GET') {
         const caps = await inspectFfmpegCapabilities();
-        return sendJson(res, 200, { ffmpeg: caps, storage: getStorageStats(controller.activeProjectRoot || controller.workspaceRoot) });
+        return sendJson(res, 200, {
+          ffmpeg: caps,
+          gpu: probeNvidiaSmi(),
+          storage: getStorageStats(controller.activeProjectRoot || controller.workspaceRoot)
+        });
       }
 
       if (pathname === '/api/projects' && req.method === 'GET') {
@@ -1007,6 +1011,7 @@ export async function startStudioServer(options = {}) {
           assetAudit: auditAssets(controller.activeProjectRoot),
           storage: getStorageStats(controller.activeProjectRoot),
           edl,
+          history: controller.history.getSummary(),
           syncSummary: sync.validateSync(),
           jobs: controller.listJobs()
         });
